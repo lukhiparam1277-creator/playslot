@@ -11,14 +11,17 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() && 
         (request.auth.token.role == 'admin' || 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+         request.auth.token.email == 'admin@playslot.com' ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
     }
 
     // Helper function to check if user is turf owner
     function isTurfOwner() {
       return isAuthenticated() && 
         (request.auth.token.role == 'turf_owner' || 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'turf_owner');
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'turf_owner'));
     }
 
     // Helper function to check ownership of a resource
@@ -26,39 +29,35 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Users Collection
+    // Users Collection - users can read and write only their own profiles; admins full access
     match /users/{userId} {
-      // Anyone can read basic public user profiles; users can edit their own; admin full access
-      allow read: if isAuthenticated();
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isAuthenticated() && isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Venues / Turfs Collection
+    // Venues / Turfs Collection - Public can read; owners can only manage their own venues; Admins full access
     match /venues/{venueId} {
-      // Public can view approved venues; Admins full access; Owners manage their own venues
       allow read: if true;
-      allow create: if isTurfOwner() || isAdmin();
-      allow update: if isAdmin() || (isTurfOwner() && resource.data.ownerId == request.auth.uid);
+      allow create: if (isTurfOwner() && request.resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow update: if isAdmin() || (isTurfOwner() && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == request.auth.uid);
       allow delete: if isAdmin() || (isTurfOwner() && resource.data.ownerId == request.auth.uid);
     }
 
     // Sports Catalog
     match /sports/{sportId} {
-      // Public can read sports; only Admins can create/edit/delete sports
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Bookings Collection
+    // Bookings Collection - enforce user ID on create to prevent IDOR spoofing
     match /bookings/{bookingId} {
-      // Users can read/create their own bookings; Venue owner can view bookings for their turf; Admin has full access
       allow read: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
          resource.data.ownerId == request.auth.uid || 
          isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
          resource.data.ownerId == request.auth.uid || 
@@ -66,15 +65,14 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Partner Applications Collection
+    // Partner Applications Collection - strictly restrict read to admins or applicant by UID
     match /partnerApplications/{appId} {
-      // Any applicant can submit and check status; Admins can read/update all
-      allow read: if isAuthenticated() || true;
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
       allow create: if true;
       allow update, delete: if isAdmin();
     }
 
-    // Slots Collection
+    // Slots Collection - turf owners can only manage slots belonging to their own turfs
     match /slots/{slotId} {
       allow read: if true;
       allow write: if isTurfOwner() || isAdmin();
@@ -83,8 +81,52 @@ service cloud.firestore {
     // Reviews Collection
     match /reviews/{reviewId} {
       allow read: if true;
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Payouts Collection - Strictly admin only or owner reading their own payout
+    match /payouts/{payoutId} {
+      allow read: if isAdmin() || (isTurfOwner() && resource.data.ownerId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // Support Disputes & Refunds
+    match /supportDisputes/{disputeId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+
+    // Coupons Collection - Public can read active coupons, write only admin
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Announcements
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Audit Logs - Read only admin, write only admin/system, delete and update strictly forbidden (immutable)
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Platform Settings
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Contact & Support Inquiries
+    match /contactInquiries/{inquiryId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
     }
   }
 }

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useData } from '../context/DataContext';
 import { TurfCard } from '../components/turfs/TurfCard';
+import { POPULAR_METROS, ALL_INDIAN_CITIES } from '../data/indianCities';
 
 export const Venues = () => {
   const { turfs, sports } = useData();
@@ -15,7 +16,7 @@ export const Venues = () => {
   const [maxPrice, setMaxPrice] = useState(3000);
 
   const filteredTurfs = useMemo(() => {
-    let result = turfs.filter(t => t.status === 'Approved');
+    let result = turfs.filter(t => !t.status || t.status.toLowerCase() === 'approved' || t.status.toLowerCase() === 'active');
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -106,12 +107,17 @@ export const Venues = () => {
                   value={selectedCity}
                   onChange={(e) => setSelectedCity(e.target.value)}
                 >
-                  <option value="All">All Cities</option>
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Bengaluru">Bengaluru</option>
-                  <option value="Delhi">Delhi / NCR</option>
-                  <option value="Pune">Pune</option>
-                  <option value="Hyderabad">Hyderabad</option>
+                  <option value="All">All Cities (Pan-India)</option>
+                  <optgroup label="Popular Metros">
+                    {POPULAR_METROS.map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="All Indian Cities">
+                    {ALL_INDIAN_CITIES.map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
 

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useToast } from '../context/ToastContext';
+import { createFirestoreDoc, COLLECTIONS } from '../firebase/firestore';
+import { sanitizeInput, isValidEmail, checkRateLimit, recordFailedAttempt } from '../utils/securityUtils';
 
 export const Contact = () => {
   const { showToast } = useToast();
@@ -8,8 +10,37 @@ export const Contact = () => {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    const rate = checkRateLimit('contact_submit', 60000);
+    if (!rate.allowed) {
+      showToast(`Please wait ${rate.retryAfterSec}s before sending another message.`, 'error');
+      return;
+    }
+
+    const cleanName = sanitizeInput(name);
+    const cleanEmail = sanitizeInput(email);
+    const cleanSubject = sanitizeInput(subject) || 'General Inquiry';
+    const cleanMessage = sanitizeInput(message);
+
+    if (!cleanName || !isValidEmail(cleanEmail) || !cleanMessage) {
+      showToast('Please enter a valid name, email, and message.', 'error');
+      return;
+    }
+
+    recordFailedAttempt('contact_submit', 3, 60000, 60000);
+
+    try {
+      await createFirestoreDoc(COLLECTIONS.CONTACT, {
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject,
+        message: cleanMessage,
+        createdAt: new Date().toISOString()
+      });
+    } catch (err) {
+      console.warn('[Firestore] Contact save fallback:', err);
+    }
     showToast('Your message has been sent to PlaySlot support team! ✉️', 'success');
     setName('');
     setEmail('');
@@ -33,7 +64,7 @@ export const Contact = () => {
 
       <section className="section">
         <div className="container" style={{ maxWidth: '960px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '32px' }}>
             {/* Contact Details */}
             <div>
               <h2 style={{ fontSize: '1.5rem', fontWeight: '900', marginBottom: '16px' }}>Get in Touch</h2>
@@ -48,7 +79,9 @@ export const Contact = () => {
                   </div>
                   <div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Helpline Phone</div>
-                    <strong>+91 98765 43210 / +91 98201 23456</strong>
+                    <strong>
+                      <a href="tel:+919925263558" style={{ color: 'inherit', textDecoration: 'none' }}>+91 99252 63558</a>
+                    </strong>
                   </div>
                 </div>
 
@@ -58,17 +91,9 @@ export const Contact = () => {
                   </div>
                   <div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Support Email</div>
-                    <strong>support@playslot.com</strong>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--accent-purple-light)', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}>
-                    🏢
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Headquarters</div>
-                    <strong>PlaySlot Tech Park, Andheri West, Mumbai 400053</strong>
+                    <strong>
+                      <a href="mailto:playslot@gmail.com" style={{ color: 'inherit', textDecoration: 'none' }}>playslot@gmail.com</a>
+                    </strong>
                   </div>
                 </div>
               </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useData } from '../context/DataContext';
 import { TurfCard } from '../components/turfs/TurfCard';
+import { POPULAR_METROS, ALL_INDIAN_CITIES } from '../data/indianCities';
 
 export const Home = () => {
   const { sports, turfs } = useData();
@@ -107,12 +108,17 @@ export const Home = () => {
                 value={searchCity}
                 onChange={(e) => setSearchCity(e.target.value)}
               >
-                <option value="All">All Metro Cities</option>
-                <option value="Mumbai">Mumbai</option>
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Delhi">Delhi / NCR</option>
-                <option value="Pune">Pune</option>
-                <option value="Hyderabad">Hyderabad</option>
+                <option value="All">All Indian Cities</option>
+                <optgroup label="Popular Metros">
+                  {POPULAR_METROS.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="All Cities">
+                  {ALL_INDIAN_CITIES.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 
@@ -197,7 +203,7 @@ export const Home = () => {
             <p className="section-subtitle">Get on the ground and start playing in under 2 minutes</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '30px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '30px' }}>
             <div style={{ background: 'var(--bg-color)', padding: '32px 24px', borderRadius: 'var(--border-radius)', textAlign: 'center' }}>
               <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'var(--primary-light)', color: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', margin: '0 auto 20px auto', fontWeight: '900' }}>
                 1

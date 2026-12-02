@@ -12,7 +12,10 @@ export const uploadFileToStorage = async (file, path = 'uploads') => {
   }
 
   try {
-    const filename = `${Date.now()}_${file.name || 'image.jpg'}`;
+    const rawName = typeof file === 'string' ? 'image.jpg' : (file.name || 'image.jpg');
+    // Sanitize filename: remove directory traversal sequences and special characters
+    const sanitizedBase = rawName.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.{2,}/g, '.');
+    const filename = `${Date.now()}_${sanitizedBase}`;
     const storageRef = ref(storage, `${path}/${filename}`);
     const snapshot = await uploadBytes(storageRef, file);
     const downloadUrl = await getDownloadURL(snapshot.ref);
@@ -22,3 +25,4 @@ export const uploadFileToStorage = async (file, path = 'uploads') => {
     throw error;
   }
 };
+

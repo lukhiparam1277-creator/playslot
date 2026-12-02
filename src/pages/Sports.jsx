@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../context/DataContext';
@@ -60,7 +61,7 @@ export const Sports = () => {
             {filteredSports.map(sport => (
               <div key={sport.id} className="sport-card">
                 <div className="sport-img-wrapper">
-                  <img src={sport.image} alt={sport.name} />
+                  <img src={sport.image} alt={sport.name} loading="lazy" decoding="async" />
                   <div className="sport-icon-badge">{sport.icon}</div>
                 </div>
                 <div className="sport-info">

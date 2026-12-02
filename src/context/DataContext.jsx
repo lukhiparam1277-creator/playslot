@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { isFirebaseConfigured } from '../firebase/config';
 import { defaultSports, defaultTurfs, defaultBookings, defaultUsers, defaultApplications } from '../data/initialData';
+import { defaultPayouts, defaultDisputes, defaultCoupons, defaultAnnouncements, defaultAuditLogs, defaultAdminSettings } from '../data/adminInitialData';
 import venueService from '../services/venueService';
 import bookingService from '../services/bookingService';
 import userService from '../services/userService';
 import ownerService from '../services/ownerService';
+import { getLocalDateString, normalizeDateString, isPastSlot } from '../utils/dateUtils';
 
 const DataContext = createContext(null);
 
@@ -13,7 +16,13 @@ const STORAGE_KEYS = {
   BOOKINGS: 'playslot_react_bookings',
   USERS: 'playslot_react_users',
   APPLICATIONS: 'playslot_react_applications',
-  SLOTS: 'playslot_react_slots'
+  SLOTS: 'playslot_react_slots',
+  PAYOUTS: 'playslot_react_payouts',
+  DISPUTES: 'playslot_react_disputes',
+  COUPONS: 'playslot_react_coupons',
+  ANNOUNCEMENTS: 'playslot_react_announcements',
+  AUDIT_LOGS: 'playslot_react_audit_logs',
+  ADMIN_SETTINGS: 'playslot_react_admin_settings'
 };
 
 function getStorage(key, fallback) {
@@ -37,6 +46,45 @@ export const DataProvider = ({ children }) => {
   const [users, setUsers] = useState(() => getStorage(STORAGE_KEYS.USERS, defaultUsers));
   const [applications, setApplications] = useState(() => getStorage(STORAGE_KEYS.APPLICATIONS, defaultApplications));
   const [slotsMap, setSlotsMap] = useState(() => getStorage(STORAGE_KEYS.SLOTS, {}));
+  const [payouts, setPayouts] = useState(() => getStorage(STORAGE_KEYS.PAYOUTS, defaultPayouts));
+  const [disputes, setDisputes] = useState(() => getStorage(STORAGE_KEYS.DISPUTES, defaultDisputes));
+  const [coupons, setCoupons] = useState(() => getStorage(STORAGE_KEYS.COUPONS, defaultCoupons));
+  const [announcements, setAnnouncements] = useState(() => getStorage(STORAGE_KEYS.ANNOUNCEMENTS, defaultAnnouncements));
+  const [auditLogs, setAuditLogs] = useState(() => getStorage(STORAGE_KEYS.AUDIT_LOGS, defaultAuditLogs));
+  const [adminSettings, setAdminSettings] = useState(() => getStorage(STORAGE_KEYS.ADMIN_SETTINGS, defaultAdminSettings));
+
+  // Initial live sync from Firestore if real project is configured
+  useEffect(() => {
+    if (!isFirebaseConfigured()) {
+      console.info('[PlaySlot] Running in LocalStorage mode. Provide .env Firebase credentials to sync live with Cloud Firestore.');
+      return;
+    }
+
+    const loadLiveFirestoreData = async () => {
+      try {
+        console.log('[Firestore] Fetching collections from connected Firebase project...');
+        const [liveVenues, liveBookings, liveSports, liveUsers, liveApps] = await Promise.all([
+          venueService.getAllVenues(),
+          bookingService.getAllBookings(),
+          venueService.getAllSports(),
+          userService.getAllUsers(),
+          ownerService.getAllApplications()
+        ]);
+
+        if (Array.isArray(liveVenues) && liveVenues.length > 0) setTurfs(liveVenues);
+        if (Array.isArray(liveBookings) && liveBookings.length > 0) setBookings(liveBookings);
+        if (Array.isArray(liveSports) && liveSports.length > 0) setSports(liveSports);
+        if (Array.isArray(liveUsers) && liveUsers.length > 0) setUsers(liveUsers);
+        if (Array.isArray(liveApps) && liveApps.length > 0) setApplications(liveApps);
+
+        console.log('[Firestore] Live Cloud Firestore collections loaded successfully ✓');
+      } catch (err) {
+        console.warn('[Firestore] Initial fetch error:', err);
+      }
+    };
+
+    loadLiveFirestoreData();
+  }, []);
 
   // Sync state changes to localStorage
   useEffect(() => {
@@ -62,6 +110,70 @@ export const DataProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(slotsMap));
   }, [slotsMap]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.PAYOUTS, JSON.stringify(payouts));
+  }, [payouts]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DISPUTES, JSON.stringify(disputes));
+  }, [disputes]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.COUPONS, JSON.stringify(coupons));
+  }, [coupons]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(announcements));
+  }, [announcements]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(auditLogs));
+  }, [auditLogs]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ADMIN_SETTINGS, JSON.stringify(adminSettings));
+  }, [adminSettings]);
+
+  // Real-time inter-tab & cross-window synchronization for concurrency lock
+  useEffect(() => {
+    let channel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('playslot_realtime_events');
+        channel.onmessage = (event) => {
+          if (event.data?.type === 'BOOKING_CREATED' || event.data?.type === 'BOOKING_CANCELLED' || event.data?.type === 'SLOT_UPDATED') {
+            const freshBookings = getStorage(STORAGE_KEYS.BOOKINGS, []);
+            setBookings(freshBookings);
+            const freshSlots = getStorage(STORAGE_KEYS.SLOTS, {});
+            setSlotsMap(freshSlots);
+          }
+        };
+      }
+    } catch (e) {
+      console.warn('[DataContext] BroadcastChannel warning:', e);
+    }
+
+    const handleStorageChange = (e) => {
+      if (e.key === STORAGE_KEYS.BOOKINGS && e.newValue) {
+        try {
+          setBookings(JSON.parse(e.newValue));
+        } catch (err) {}
+      } else if (e.key === STORAGE_KEYS.SLOTS && e.newValue) {
+        try {
+          setSlotsMap(JSON.parse(e.newValue));
+        } catch (err) {}
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      if (channel) channel.close();
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
 
   // --- Sports CRUD ---
   const addSport = async (sportData) => {
@@ -213,27 +325,75 @@ export const DataProvider = ({ children }) => {
     }
   };
 
-  const getTurfById = (id) => turfs.find(t => t.id === id) || turfs[0] || null;
+  const getTurfById = (id) => turfs.find(t => t.id === id) || null;
+
+  // Helper to check if a slot is currently booked by an active customer reservation
+  const isSlotBooked = (turfId, dateStr, slotTime) => {
+    if (!turfId || !dateStr || !slotTime) return false;
+    const normTarget = normalizeDateString(dateStr);
+    return bookings.some(b =>
+      b.turfId === turfId &&
+      normalizeDateString(b.date) === normTarget &&
+      (b.timeSlot === slotTime || b.slot === slotTime) &&
+      b.status && b.status.toLowerCase() !== 'cancelled'
+    );
+  };
 
   // --- Slots CRUD ---
   const getSlotsForTurfAndDate = (turfId, dateStr) => {
     const key = `${turfId}_${dateStr}`;
-    if (slotsMap[key]) return slotsMap[key];
+    let slots = slotsMap[key];
 
-    const turf = getTurfById(turfId);
-    const timings = turf && turf.slotTimings ? turf.slotTimings : ['06:00 AM - 07:00 AM', '05:00 PM - 06:00 PM', '06:00 PM - 07:00 PM', '07:00 PM - 08:00 PM'];
-    const generated = timings.map((timing, idx) => ({
-      id: `slot-${idx}`,
-      time: timing,
-      price: turf ? (turf.pricePerHour || turf.price) : 1200,
-      status: idx === 1 ? 'Booked' : 'Available'
-    }));
+    if (!slots || !slots.length) {
+      const turf = getTurfById(turfId);
+      const timings = turf && turf.slotTimings && turf.slotTimings.length > 0
+        ? turf.slotTimings
+        : [
+            '06:00 AM - 07:00 AM',
+            '07:00 AM - 08:00 AM',
+            '08:00 AM - 09:00 AM',
+            '05:00 PM - 06:00 PM',
+            '06:00 PM - 07:00 PM',
+            '07:00 PM - 08:00 PM',
+            '08:00 PM - 09:00 PM'
+          ];
+      slots = timings.map((timing, idx) => ({
+        id: `slot-${idx}`,
+        time: timing,
+        price: turf ? (turf.pricePerHour || turf.price) : 1200,
+        status: 'Available'
+      }));
+    }
 
-    setSlotsMap(prev => ({ ...prev, [key]: generated }));
-    return generated;
+    // Dynamic synchronization with active bookings:
+    const activeBookings = bookings.filter(b =>
+      b.turfId === turfId &&
+      b.date === dateStr &&
+      b.status && b.status.toLowerCase() !== 'cancelled'
+    );
+
+    return slots.map(slot => {
+      const activeBooking = activeBookings.find(b => (b.timeSlot === slot.time || b.slot === slot.time));
+      if (activeBooking) {
+        return {
+          ...slot,
+          status: 'Booked',
+          bookedBy: activeBooking.userName || 'Customer',
+          bookingId: activeBooking.bookingId || activeBooking.id,
+          isLocked: true
+        };
+      }
+      if (slot.status === 'Booked') {
+        return { ...slot, status: 'Available', isLocked: false };
+      }
+      return { ...slot, isLocked: slot.status === 'Blocked' };
+    });
   };
 
   const addCustomSlot = (turfId, dateStr, slotData) => {
+    if (isSlotBooked(turfId, dateStr, slotData.time)) {
+      return { success: false, message: 'A booked slot already exists at this timing and cannot be modified.' };
+    }
     const key = `${turfId}_${dateStr}`;
     const currentSlots = slotsMap[key] || getSlotsForTurfAndDate(turfId, dateStr);
     const newSlot = {
@@ -242,12 +402,15 @@ export const DataProvider = ({ children }) => {
       price: parseInt(slotData.price) || 1200,
       status: slotData.status || 'Available'
     };
-    const updated = [...currentSlots, newSlot];
+    const updated = [...currentSlots.filter(s => s.time !== slotData.time), newSlot];
     setSlotsMap(prev => ({ ...prev, [key]: updated }));
-    return newSlot;
+    return { success: true, slot: newSlot };
   };
 
   const updateSlot = (turfId, dateStr, slotTime, slotData) => {
+    if (isSlotBooked(turfId, dateStr, slotTime)) {
+      return { success: false, message: 'This slot is booked by a customer and cannot be edited by the owner.' };
+    }
     const key = `${turfId}_${dateStr}`;
     const currentSlots = slotsMap[key] || getSlotsForTurfAndDate(turfId, dateStr);
     const updated = currentSlots.map(s => {
@@ -262,24 +425,71 @@ export const DataProvider = ({ children }) => {
       return s;
     });
     setSlotsMap(prev => ({ ...prev, [key]: updated }));
+    return { success: true };
   };
 
   const updateSlotState = (turfId, dateStr, slotTime, newStatus) => {
+    if (isSlotBooked(turfId, dateStr, slotTime) && newStatus !== 'Booked') {
+      return { success: false, message: 'This slot is booked by a customer and cannot be modified or unblocked.' };
+    }
     const key = `${turfId}_${dateStr}`;
     const currentSlots = slotsMap[key] || getSlotsForTurfAndDate(turfId, dateStr);
     const updated = currentSlots.map(s => (s.time === slotTime || s.id === slotTime ? { ...s, status: newStatus } : s));
     setSlotsMap(prev => ({ ...prev, [key]: updated }));
+    return { success: true };
   };
 
   const deleteSlot = (turfId, dateStr, slotIdentifier) => {
+    if (isSlotBooked(turfId, dateStr, slotIdentifier)) {
+      return { success: false, message: 'This slot is booked by a customer and cannot be deleted by the owner.' };
+    }
     const key = `${turfId}_${dateStr}`;
     const currentSlots = slotsMap[key] || getSlotsForTurfAndDate(turfId, dateStr);
     const updated = currentSlots.filter(s => s.time !== slotIdentifier && s.id !== slotIdentifier);
     setSlotsMap(prev => ({ ...prev, [key]: updated }));
+    return { success: true };
   };
 
   // --- Bookings CRUD ---
   const createBooking = async (bookingData) => {
+    const slotTime = bookingData.timeSlot || bookingData.slot;
+    const turfId = bookingData.turfId;
+    const date = bookingData.date;
+
+    // Date & Slot Time Validation: Reject booking for past dates or elapsed slots
+    const todayStr = getLocalDateString();
+    const booking_date = normalizeDateString(date);
+    if (booking_date < todayStr || isPastSlot(booking_date, slotTime)) {
+      throw new Error(`Cannot book a slot for a past date or elapsed time (${date} ${slotTime}). Please choose an upcoming slot.`);
+    }
+
+    // Concurrency Lock: 1. In-memory check
+    if (isSlotBooked(bookingData.turfId, bookingData.date, slotTime)) {
+      throw new Error(`RACE_LOST: Slot "${slotTime}" is already booked by another player.`);
+    }
+
+    // Concurrency Lock: 2. Atomic check against fresh storage for simultaneous cross-tab clicks
+    const freshStoredBookings = getStorage(STORAGE_KEYS.BOOKINGS, bookings);
+    const alreadyBookedInStorage = freshStoredBookings.some(b =>
+      b.turfId === turfId &&
+      normalizeDateString(b.date) === booking_date &&
+      (b.timeSlot === slotTime || b.slot === slotTime) &&
+      b.status && b.status.toLowerCase() !== 'cancelled'
+    );
+
+    if (alreadyBookedInStorage) {
+      setBookings(freshStoredBookings);
+      throw new Error(`RACE_LOST: Slot "${slotTime}" was just confirmed by another player milliseconds earlier. First to complete gets the slot!`);
+    }
+
+    const basePrice = parseFloat(bookingData.basePrice || bookingData.amount) || 1200;
+    const discountAmount = parseFloat(bookingData.discountAmount) || 0;
+    const discountedBase = Math.max(0, basePrice - discountAmount);
+    const convenienceFee = bookingData.convenienceFee !== undefined ? parseFloat(bookingData.convenienceFee) : 49;
+    const gstAmount = bookingData.gstAmount !== undefined ? parseFloat(bookingData.gstAmount) : Math.round(discountedBase * 0.18);
+    const computedTotal = discountedBase + convenienceFee + gstAmount;
+    const finalTotal = bookingData.totalAmount !== undefined ? parseFloat(bookingData.totalAmount) : computedTotal;
+
     const newBookingId = 'PS-' + Math.floor(100000 + Math.random() * 900000);
     const newBooking = {
       id: newBookingId,
@@ -288,29 +498,71 @@ export const DataProvider = ({ children }) => {
       userName: bookingData.userName || 'Rahul Sharma',
       userEmail: bookingData.userEmail || 'user@playslot.com',
       userPhone: bookingData.userPhone || '+91 98765 43210',
-      turfId: bookingData.turfId,
+      turfId,
       turfName: bookingData.turfName,
       turfImage: bookingData.turfImage,
       sport: bookingData.sport,
-      date: bookingData.date,
-      timeSlot: bookingData.timeSlot || bookingData.slot,
-      slot: bookingData.timeSlot || bookingData.slot,
+      date: booking_date,
+      timeSlot: slotTime,
+      slot: slotTime,
       durationHours: 1,
       playersCount: parseInt(bookingData.playersCount) || 6,
-      basePrice: parseFloat(bookingData.basePrice || bookingData.amount) || 1200,
-      convenienceFee: 49,
-      gstAmount: Math.round((bookingData.basePrice || bookingData.amount || 1200) * 0.18),
-      totalAmount: parseFloat(bookingData.totalAmount || bookingData.amount) || 1465,
-      amount: parseFloat(bookingData.totalAmount || bookingData.amount) || 1465,
+      basePrice,
+      discountAmount,
+      couponCode: bookingData.couponCode || null,
+      convenienceFee,
+      gstAmount,
+      totalAmount: finalTotal,
+      amount: finalTotal,
       status: bookingData.status || 'Confirmed',
       paymentMethod: bookingData.paymentMethod || 'UPI Paid',
+      paymentMode: bookingData.paymentMode || 'TEST_SANDBOX',
+      transactionId: bookingData.transactionId || ('TXN-' + Date.now().toString().slice(-6)),
       createdAt: new Date().toISOString()
     };
 
-    setBookings(prev => [newBooking, ...prev]);
-    if (bookingData.turfId && bookingData.date && (bookingData.timeSlot || bookingData.slot)) {
-      updateSlotState(bookingData.turfId, bookingData.date, bookingData.timeSlot || bookingData.slot, 'Booked');
+    if (newBooking.couponCode) {
+      setCoupons(prev => prev.map(c =>
+        c.code.toUpperCase() === newBooking.couponCode.toUpperCase()
+          ? { ...c, usedCount: (c.usedCount || 0) + 1 }
+          : c
+      ));
     }
+
+    // Atomically persist to storage immediately to win the race against any concurrent attempt
+    const updatedBookings = [newBooking, ...freshStoredBookings];
+    try {
+      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updatedBookings));
+    } catch (e) {}
+
+    const key = `${turfId}_${booking_date}`;
+    const freshSlots = getStorage(STORAGE_KEYS.SLOTS, slotsMap);
+    const currentList = freshSlots[key] || getSlotsForTurfAndDate(turfId, booking_date);
+    const updatedSlotList = currentList.map(s => (s.time === slotTime || s.id === slotTime) ? { ...s, status: 'Booked' } : s);
+    const updatedSlotsMap = { ...freshSlots, [key]: updatedSlotList };
+    try {
+      localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(updatedSlotsMap));
+    } catch (e) {}
+
+    setBookings(updatedBookings);
+    setSlotsMap(updatedSlotsMap);
+
+    // Broadcast to notify all other tabs/windows in real time (< 1ms)
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('playslot_realtime_events');
+        bc.postMessage({
+          type: 'BOOKING_CREATED',
+          turfId,
+          date,
+          slotTime,
+          bookingId: newBookingId,
+          bookedBy: newBooking.userName
+        });
+        bc.close();
+      }
+    } catch (e) {}
+
     try {
       await bookingService.createBooking(newBooking);
     } catch (e) {
@@ -321,6 +573,7 @@ export const DataProvider = ({ children }) => {
 
   const updateBooking = async (id, bookingData) => {
     let updated = null;
+    let cancelledBooking = null;
     setBookings(prev => prev.map(b => {
       if (b.id === id || b.bookingId === id) {
         updated = {
@@ -329,10 +582,26 @@ export const DataProvider = ({ children }) => {
           totalAmount: bookingData.totalAmount !== undefined ? parseFloat(bookingData.totalAmount) : (bookingData.amount !== undefined ? parseFloat(bookingData.amount) : b.totalAmount),
           amount: bookingData.totalAmount !== undefined ? parseFloat(bookingData.totalAmount) : (bookingData.amount !== undefined ? parseFloat(bookingData.amount) : b.amount)
         };
+        if (bookingData.status?.toLowerCase() === 'cancelled') {
+          cancelledBooking = updated;
+        }
         return updated;
       }
       return b;
     }));
+
+    if (cancelledBooking) {
+      const key = `${cancelledBooking.turfId}_${cancelledBooking.date}`;
+      const slotTime = cancelledBooking.timeSlot || cancelledBooking.slot;
+      setSlotsMap(prev => {
+        if (!prev[key]) return prev;
+        return {
+          ...prev,
+          [key]: prev[key].map(s => (s.time === slotTime || s.id === slotTime) ? { ...s, status: 'Available' } : s)
+        };
+      });
+    }
+
     try {
       if (updated) await bookingService.updateBooking(id, updated);
     } catch (e) {
@@ -346,16 +615,25 @@ export const DataProvider = ({ children }) => {
   };
 
   const cancelBooking = async (bookingId) => {
-    setBookings(prev => prev.map(b => (b.id === bookingId || b.bookingId === bookingId ? { ...b, status: 'Cancelled' } : b)));
-    try {
-      await bookingService.cancelBooking(bookingId);
-    } catch (e) {
-      console.warn('[Firestore] Async cancelBooking error:', e);
-    }
+    return await updateBooking(bookingId, { status: 'Cancelled' });
   };
 
   const deleteBooking = async (id) => {
+    const target = bookings.find(b => b.id === id || b.bookingId === id);
     setBookings(prev => prev.filter(b => b.id !== id && b.bookingId !== id));
+
+    if (target) {
+      const key = `${target.turfId}_${target.date}`;
+      const slotTime = target.timeSlot || target.slot;
+      setSlotsMap(prev => {
+        if (!prev[key]) return prev;
+        return {
+          ...prev,
+          [key]: prev[key].map(s => (s.time === slotTime || s.id === slotTime) ? { ...s, status: 'Available' } : s)
+        };
+      });
+    }
+
     try {
       await bookingService.deleteBooking(id);
     } catch (e) {
@@ -504,8 +782,240 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  const updateApplicationStatus = async (appId, status, rejectionReason = '') => {
+    if (status === 'Approved') {
+      return await approveApplication(appId);
+    } else if (status === 'Rejected') {
+      await rejectApplication(appId, rejectionReason);
+      return applications.find(a => a.applicationId === appId || a.id === appId);
+    } else {
+      setApplications(prev => prev.map(a => (a.applicationId === appId || a.id === appId ? { ...a, status, rejectionReason } : a)));
+      const app = applications.find(a => a.applicationId === appId || a.id === appId);
+      if (app) {
+        try {
+          await ownerService.updateApplicationStatus(app.id, status, rejectionReason);
+        } catch (e) {
+          console.warn('[Firestore] Async updateApplicationStatus error:', e);
+        }
+      }
+      return app;
+    }
+  };
+
   const getApplicationById = (appId) => applications.find(a => a.applicationId?.toLowerCase() === (appId || '').toLowerCase() || a.id === appId);
   const getApplicationByEmail = (email) => applications.find(a => a.email?.toLowerCase() === (email || '').toLowerCase());
+
+  // --- Admin Audit & Activity Logger ---
+  const logAdminActivity = ({ actorName, actorEmail, category, action, affectedRecord, details, outcome = 'Success' }) => {
+    const newLog = {
+      id: 'log-' + Date.now(),
+      actorName: actorName || 'Super Administrator',
+      actorEmail: actorEmail || 'admin@playslot.com',
+      category: category || 'General Administration',
+      action: action || 'Admin Action',
+      affectedRecord: affectedRecord || 'System',
+      details: details || '',
+      timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+      outcome
+    };
+    setAuditLogs(prev => [newLog, ...prev]);
+    return newLog;
+  };
+
+  // --- Admin Finance & Settings ---
+  const updateAdminSettings = (newSettings) => {
+    setAdminSettings(prev => {
+      const updated = { ...prev, ...newSettings };
+      logAdminActivity({
+        category: 'Platform Settings',
+        action: 'Updated Admin Platform Configuration',
+        affectedRecord: 'Commission & Policy Engine',
+        details: `Commission: ${updated.platformCommissionRate}%, Cancel Window: ${updated.defaultCancellationWindowHours}h, Maintenance: ${updated.maintenanceMode ? 'ON' : 'OFF'}`
+      });
+      return updated;
+    });
+  };
+
+  const createOwnerPayout = (payoutData) => {
+    const newPayout = {
+      id: 'PO-' + Math.floor(1000 + Math.random() * 9000),
+      payoutId: 'PO-' + Math.floor(1000 + Math.random() * 9000),
+      status: 'Pending',
+      transactionRef: '—',
+      settlementDate: '—',
+      ...payoutData
+    };
+    setPayouts(prev => [newPayout, ...prev]);
+    logAdminActivity({
+      category: 'Finance & Payouts',
+      action: 'Generated Owner Payout Record',
+      affectedRecord: `${newPayout.payoutId} for ${newPayout.turfName}`,
+      details: `Gross ₹${newPayout.grossAmount}, Net ₹${newPayout.netPayout}`
+    });
+    return newPayout;
+  };
+
+  const processOwnerPayout = (payoutId, status, transactionRef, notes) => {
+    setPayouts(prev => prev.map(p => {
+      if (p.id === payoutId || p.payoutId === payoutId) {
+        return {
+          ...p,
+          status,
+          transactionRef: transactionRef || p.transactionRef,
+          settlementDate: status === 'Paid' ? new Date().toISOString().split('T')[0] : p.settlementDate,
+          notes: notes || p.notes
+        };
+      }
+      return p;
+    }));
+    logAdminActivity({
+      category: 'Finance & Payouts',
+      action: `Payout Marked as ${status}`,
+      affectedRecord: `Payout #${payoutId}`,
+      details: `Ref: ${transactionRef || 'N/A'}. Notes: ${notes || 'Updated by admin'}`
+    });
+  };
+
+  // --- Support Disputes & Refunds ---
+  const updateDisputeStatus = (disputeId, status, noteText, refundTransactionRef, priority) => {
+    setDisputes(prev => prev.map(d => {
+      if (d.id === disputeId || d.disputeId === disputeId) {
+        const updatedNotes = [...(d.internalNotes || [])];
+        if (noteText) {
+          updatedNotes.push({
+            id: Date.now(),
+            note: noteText,
+            author: 'Super Admin',
+            date: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+          });
+        }
+        return {
+          ...d,
+          status: status || d.status,
+          priority: priority || d.priority,
+          refundTransactionRef: refundTransactionRef || d.refundTransactionRef,
+          resolvedAt: (status === 'Approved' || status === 'Refunded' || status === 'Rejected') ? new Date().toLocaleString('en-IN') : d.resolvedAt,
+          internalNotes: updatedNotes
+        };
+      }
+      return d;
+    }));
+    logAdminActivity({
+      category: 'Support & Refunds',
+      action: `Updated Dispute Status to ${status}`,
+      affectedRecord: `Ticket #${disputeId}`,
+      details: `Priority: ${priority || 'Unchanged'}. Refund Ref: ${refundTransactionRef || 'N/A'}`
+    });
+  };
+
+  // --- Coupons & Promotions ---
+  const addCoupon = (couponData) => {
+    const newCoupon = {
+      id: 'cpn-' + Date.now(),
+      code: couponData.code.toUpperCase().trim(),
+      usedCount: 0,
+      isActive: true,
+      createdAt: new Date().toISOString().split('T')[0],
+      ...couponData
+    };
+    setCoupons(prev => [newCoupon, ...prev]);
+    logAdminActivity({
+      category: 'Coupons & Promos',
+      action: 'Created Promo Code',
+      affectedRecord: newCoupon.code,
+      details: `${newCoupon.discountType === 'percentage' ? newCoupon.discountValue + '%' : '₹' + newCoupon.discountValue} off, limit ${newCoupon.usageLimit}`
+    });
+    return newCoupon;
+  };
+
+  const updateCoupon = (id, couponData) => {
+    setCoupons(prev => prev.map(c => c.id === id ? { ...c, ...couponData } : c));
+    logAdminActivity({
+      category: 'Coupons & Promos',
+      action: 'Updated Promo Code',
+      affectedRecord: couponData.code || id,
+      details: 'Promotional rules or limits modified.'
+    });
+  };
+
+  const deleteCoupon = (id) => {
+    const target = coupons.find(c => c.id === id);
+    setCoupons(prev => prev.filter(c => c.id !== id));
+    logAdminActivity({
+      category: 'Coupons & Promos',
+      action: 'Deleted Promo Code',
+      affectedRecord: target?.code || id,
+      details: 'Coupon permanently deactivated and removed from catalog.'
+    });
+  };
+
+  const toggleCouponStatus = (id) => {
+    setCoupons(prev => prev.map(c => {
+      if (c.id === id) {
+        const nextState = !c.isActive;
+        logAdminActivity({
+          category: 'Coupons & Promos',
+          action: nextState ? 'Activated Promo Code' : 'Deactivated Promo Code',
+          affectedRecord: c.code,
+          details: `Coupon state switched to ${nextState ? 'Active' : 'Inactive'}`
+        });
+        return { ...c, isActive: nextState };
+      }
+      return c;
+    }));
+  };
+
+  // --- Announcements ---
+  const addAnnouncement = (announcementData) => {
+    const newAnn = {
+      id: 'ann-' + Date.now(),
+      createdAt: new Date().toISOString().split('T')[0],
+      status: 'Active',
+      ...announcementData
+    };
+    setAnnouncements(prev => [newAnn, ...prev]);
+    logAdminActivity({
+      category: 'Announcements & Alerts',
+      action: 'Broadcasted Platform Announcement',
+      affectedRecord: newAnn.title,
+      details: `Audience: ${newAnn.target}, Priority Type: ${newAnn.type}`
+    });
+    return newAnn;
+  };
+
+  const deleteAnnouncement = (id) => {
+    const target = announcements.find(a => a.id === id);
+    setAnnouncements(prev => prev.filter(a => a.id !== id));
+    logAdminActivity({
+      category: 'Announcements & Alerts',
+      action: 'Removed Announcement',
+      affectedRecord: target?.title || id,
+      details: 'Broadcast notice removed from system.'
+    });
+  };
+
+  // --- Emergency Venue Controls ---
+  const toggleEmergencyVenueSuspension = (turfId, isSuspended, reason = 'Emergency Maintenance') => {
+    setTurfs(prev => prev.map(t => {
+      if (t.id === turfId) {
+        return {
+          ...t,
+          isEmergencySuspended: isSuspended,
+          suspensionReason: isSuspended ? reason : '',
+          suspendedAt: isSuspended ? new Date().toISOString() : null,
+          status: isSuspended ? 'Suspended' : 'Approved'
+        };
+      }
+      return t;
+    }));
+    const turf = turfs.find(t => t.id === turfId);
+    logAdminActivity({
+      category: 'Emergency Controls',
+      action: isSuspended ? 'Emergency Suspended Venue' : 'Lifted Emergency Suspension',
+      affectedRecord: turf?.name || turfId,
+      details: isSuspended ? `Reason: ${reason}. Future bookings flagged.` : 'Venue returned to active booking status.'
+    });
+  };
 
   // --- Stats Aggregators ---
   const getAdminStats = () => {
@@ -557,6 +1067,7 @@ export const DataProvider = ({ children }) => {
         deleteTurf,
         getTurfById,
         getSlotsForTurfAndDate,
+        isSlotBooked,
         addCustomSlot,
         updateSlot,
         updateSlotState,
@@ -575,8 +1086,27 @@ export const DataProvider = ({ children }) => {
         submitApplication,
         approveApplication,
         rejectApplication,
+        updateApplicationStatus,
         getApplicationById,
         getApplicationByEmail,
+        payouts,
+        disputes,
+        coupons,
+        announcements,
+        auditLogs,
+        adminSettings,
+        logAdminActivity,
+        updateAdminSettings,
+        createOwnerPayout,
+        processOwnerPayout,
+        updateDisputeStatus,
+        addCoupon,
+        updateCoupon,
+        deleteCoupon,
+        toggleCouponStatus,
+        addAnnouncement,
+        deleteAnnouncement,
+        toggleEmergencyVenueSuspension,
         getAdminStats,
         getOwnerStats
       }}

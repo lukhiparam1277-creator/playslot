@@ -4,7 +4,7 @@ import { useData } from '../context/DataContext';
 import { useToast } from '../context/ToastContext';
 
 export const Profile = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, updateCurrentUserProfile } = useAuth();
   const { bookings, updateUser } = useData();
   const { showToast } = useToast();
 
@@ -13,12 +13,15 @@ export const Profile = () => {
   const [phone, setPhone] = useState(currentUser?.phone || '+91 98765 43210');
   const [city, setCity] = useState(currentUser?.city || 'Mumbai');
 
-  const myBookings = bookings.filter(b => b.userId === currentUser?.id || b.userEmail === currentUser?.email);
+  const myBookings = bookings.filter(b => b.userId === currentUser?.id || b.userEmail?.toLowerCase() === currentUser?.email?.toLowerCase());
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
     if (currentUser?.id) {
       updateUser(currentUser.id, { name, email, phone, city });
+    }
+    if (updateCurrentUserProfile) {
+      updateCurrentUserProfile({ name, email, phone, city });
     }
     showToast('Profile updated successfully! ✓', 'success');
   };
@@ -50,12 +53,12 @@ export const Profile = () => {
       </div>
 
       {/* Stats row */}
-      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '32px' }}>
+      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', marginBottom: '32px' }}>
         <div className="stat-card">
           <div className="stat-icon" style={{ background: '#E0F2FE', color: '#0284C7' }}>🎟️</div>
           <div className="stat-info">
             <h4>Total Bookings</h4>
-            <div className="value">{myBookings.length || 8} Slots</div>
+            <div className="value">{myBookings.length} Slots</div>
           </div>
         </div>
         <div className="stat-card">
@@ -78,7 +81,7 @@ export const Profile = () => {
       <div className="summary-card">
         <h3 style={{ fontSize: '1.2rem', fontWeight: '800', marginBottom: '20px' }}>Edit Profile Information</h3>
         <form onSubmit={handleSaveProfile}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '16px' }}>
             <div className="form-group">
               <label>Full Name</label>
               <input
@@ -101,7 +104,7 @@ export const Profile = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
             <div className="form-group">
               <label>Phone Number</label>
               <input

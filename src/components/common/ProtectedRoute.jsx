@@ -1,10 +1,11 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { currentUser, loading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   if (loading) {
     return (
@@ -32,7 +33,7 @@ export const ProtectedRoute = ({ children, allowedRoles = [] }) => {
           Your current account role (<strong>{currentUser.role}</strong>) does not have permission to access this console.
         </p>
         <button
-          onClick={() => window.location.href = '/'}
+          onClick={() => navigate('/')}
           className="btn btn-primary"
           style={{ marginTop: '20px' }}
         >

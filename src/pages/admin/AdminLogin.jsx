@@ -13,84 +13,84 @@ export default function AdminLogin() {
     password: 'password'
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const res = login(formData.email, formData.password, 'admin');
-    if (res.success) {
+    const res = await login(formData.email, 'admin', 'Super Administrator', formData.password);
+    if (res && res.success !== false) {
       addToast('Super Admin access granted! Welcome back.', 'success');
       navigate('/admin/dashboard');
     } else {
-      addToast(res.message || 'Invalid administrator credentials.', 'error');
+      addToast(res?.message || 'Invalid administrator credentials.', 'error');
     }
   };
 
-  const handleQuickDemo = () => {
-    login('admin@playslot.com', 'password', 'admin');
-    addToast('Logged in as Super Admin (Demo Mode)', 'success');
-    navigate('/admin/dashboard');
+  const handleQuickDemo = async () => {
+    const res = await login('admin@playslot.com', 'admin', 'Super Administrator', 'password');
+    if (res && res.success !== false) {
+      addToast('Logged in as Super Admin (Demo Mode)', 'success');
+      navigate('/admin/dashboard');
+    } else {
+      addToast(res?.message || 'Demo login unavailable.', 'error');
+    }
   };
 
   return (
-    <div className="auth-page-wrapper">
-      <div className="container" style={{ maxWidth: '480px', padding: '60px 20px' }}>
-        <div className="card glass-card" style={{ padding: '36px', border: '1px solid rgba(239, 68, 68, 0.3)', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'linear-gradient(90deg, #ef4444, #f59e0b)' }}></div>
-          
-          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-            <div style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', margin: '0 auto 16px auto', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-              <i className="fas fa-shield-alt"></i>
-            </div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '6px' }}>Master Admin Portal</h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>PlaySlot Operations & Super Governance Console</p>
+    <div className="auth-wrapper">
+      <div className="auth-card" style={{ border: '1.5px solid rgba(239, 68, 68, 0.25)', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'linear-gradient(90deg, #ef4444, #f59e0b)' }}></div>
+
+        <div className="auth-header">
+          <div className="logo-badge" style={{ margin: '0 auto 14px auto', width: '56px', height: '56px', fontSize: '1.6rem', background: 'linear-gradient(135deg, #EF4444, #DC2626)' }}>
+            🛡️
+          </div>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 900, marginBottom: '6px', color: 'var(--text-dark)' }}>Master Admin Portal</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>PlaySlot Operations & Super Governance Console</p>
+        </div>
+
+        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', padding: '12px 16px', marginBottom: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: '0.75rem', color: '#DC2626', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Demo Admin Access</div>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-dark)', marginTop: '2px', fontWeight: 600 }}>admin@playslot.com / password</div>
+          </div>
+          <button type="button" onClick={handleQuickDemo} className="btn btn-danger btn-sm">
+            Auto Login
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group" style={{ marginBottom: '16px' }}>
+            <label>Admin Email *</label>
+            <input
+              type="email"
+              className="form-input"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="admin@playslot.com"
+            />
           </div>
 
-          <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '10px', padding: '12px 16px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: '0.8rem', color: '#ef4444', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Demo Admin Credentials</div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', marginTop: '2px' }}>admin@playslot.com / password</div>
-            </div>
-            <button type="button" onClick={handleQuickDemo} className="btn btn-sm" style={{ background: '#ef4444', color: '#fff', fontSize: '0.8rem', padding: '6px 12px' }}>
-              Auto Login
-            </button>
+          <div className="form-group" style={{ marginBottom: '24px' }}>
+            <label>Security Password *</label>
+            <input
+              type="password"
+              className="form-input"
+              required
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder="••••••••"
+            />
           </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="form-group" style={{ marginBottom: '18px' }}>
-              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 600 }}>
-                <i className="fas fa-user-shield" style={{ color: '#ef4444' }}></i> Admin Email
-              </label>
-              <input
-                type="email"
-                className="form-control"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="admin@playslot.com"
-              />
-            </div>
+          <button type="submit" className="btn btn-danger" style={{ width: '100%', height: '48px', fontSize: '1rem', fontWeight: 800 }}>
+            Unlock Super Admin Console 🔒
+          </button>
+        </form>
 
-            <div className="form-group" style={{ marginBottom: '24px' }}>
-              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 600 }}>
-                <i className="fas fa-key" style={{ color: '#ef4444' }}></i> Security Password
-              </label>
-              <input
-                type="password"
-                className="form-control"
-                required
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder="••••••••"
-              />
-            </div>
-
-            <button type="submit" className="btn btn-block" style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', color: '#fff', padding: '14px', fontSize: '1rem', fontWeight: 700, boxShadow: '0 4px 14px rgba(239, 68, 68, 0.4)' }}>
-              <i className="fas fa-lock-open" style={{ marginRight: '8px' }}></i> Unlock Super Admin Console
-            </button>
-          </form>
-
-          <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Looking for standard user portal? <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 600 }}>User Login</Link> • <Link to="/owner/login" style={{ color: 'var(--accent)', fontWeight: 600 }}>Turf Owner</Link>
-          </div>
+        <div style={{ marginTop: '22px', textAlign: 'center', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+          Looking for another portal?{' '}
+          <Link to="/login" style={{ color: 'var(--primary-color)', fontWeight: 700 }}>User Login</Link> •{' '}
+          <Link to="/owner/login" style={{ color: 'var(--secondary-color)', fontWeight: 700 }}>Turf Owner</Link>
         </div>
       </div>
     </div>

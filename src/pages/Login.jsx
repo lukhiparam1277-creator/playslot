@@ -8,29 +8,30 @@ export const Login = () => {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const [selectedRole, setSelectedRole] = useState('user'); // 'user' | 'turf_owner' | 'admin'
+  const [selectedRole, setSelectedRole] = useState('user'); // 'user' | 'turf_owner'
   const [email, setEmail] = useState('user@playslot.com');
   const [password, setPassword] = useState('password123');
 
   const handleRoleSelect = (role) => {
     setSelectedRole(role);
-    if (role === 'admin') {
-      setEmail('admin@playslot.com');
-    } else if (role === 'turf_owner') {
+    if (role === 'turf_owner') {
       setEmail('owner@playslot.com');
     } else {
       setEmail('user@playslot.com');
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const user = login(email, selectedRole);
-    showToast(`Welcome back, ${user.name}! ⚡`, 'success');
+    const res = await login(email, selectedRole, '', password);
+    if (!res || res.success === false) {
+      showToast(res?.message || 'Invalid credentials. Please check and try again.', 'error');
+      return;
+    }
+    const displayName = res?.name || (email ? email.split('@')[0] : 'Athlete');
+    showToast(`Welcome back, ${displayName}! ⚡`, 'success');
 
-    if (selectedRole === 'admin') {
-      navigate('/admin/dashboard');
-    } else if (selectedRole === 'turf_owner') {
+    if (selectedRole === 'turf_owner') {
       navigate('/owner/dashboard');
     } else {
       navigate('/venues');
@@ -66,14 +67,6 @@ export const Login = () => {
           >
             <span className="role-icon">🏟️</span>
             <span className="role-title">Turf Owner</span>
-          </div>
-
-          <div
-            className={`role-btn ${selectedRole === 'admin' ? 'active' : ''}`}
-            onClick={() => handleRoleSelect('admin')}
-          >
-            <span className="role-icon">🛡️</span>
-            <span className="role-title">Super Admin</span>
           </div>
         </div>
 

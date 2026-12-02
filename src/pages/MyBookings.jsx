@@ -13,11 +13,13 @@ export const MyBookings = () => {
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming' | 'completed' | 'cancelled'
   const [selectedTicket, setSelectedTicket] = useState(null);
 
-  const userBookings = bookings.filter(b => b.userId === currentUser?.id || b.userEmail === currentUser?.email || !currentUser);
+  const userBookings = currentUser
+    ? bookings.filter(b => b.userId === currentUser.id || b.userEmail?.toLowerCase() === currentUser.email?.toLowerCase())
+    : [];
 
-  const upcomingBookings = userBookings.filter(b => b.status === 'Confirmed');
-  const completedBookings = userBookings.filter(b => b.status === 'Completed');
-  const cancelledBookings = userBookings.filter(b => b.status === 'Cancelled');
+  const upcomingBookings = userBookings.filter(b => b.status?.toLowerCase() === 'confirmed');
+  const completedBookings = userBookings.filter(b => b.status?.toLowerCase() === 'completed');
+  const cancelledBookings = userBookings.filter(b => b.status?.toLowerCase() === 'cancelled');
 
   const currentList = activeTab === 'completed' ? completedBookings : (activeTab === 'cancelled' ? cancelledBookings : upcomingBookings);
 

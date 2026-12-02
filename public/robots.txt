@@ -1,0 +1,20 @@
+# PlaySlot Robots Configuration
+User-agent: *
+Allow: /
+Allow: /sports
+Allow: /venues
+Allow: /about
+Allow: /contact
+Allow: /owner/apply
+Allow: /privacy-policy
+Allow: /terms
+Allow: /refund-policy
+
+# Disallow private user dashboards and admin portals
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /owner/dashboard
+Disallow: /my-bookings
+Disallow: /profile
+
+Sitemap: https://playslot-app.netlify.app/sitemap.xml

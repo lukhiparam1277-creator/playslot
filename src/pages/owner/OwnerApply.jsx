@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
+import { POPULAR_METROS, ALL_INDIAN_CITIES } from '../../data/indianCities';
 
 export const OwnerApply = () => {
   const { submitApplication } = useData();
@@ -27,14 +28,14 @@ export const OwnerApply = () => {
     setFacilities(prev => prev.includes(fac) ? prev.filter(f => f !== fac) : [...prev, fac]);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!ownerName || !email || !turfName || !area) {
       showToast('Please fill in all required venue and contact fields.', 'error');
       return;
     }
 
-    const app = submitApplication({
+    const app = await submitApplication({
       ownerName,
       email,
       phone,
@@ -44,6 +45,7 @@ export const OwnerApply = () => {
       turfAddress: turfAddress || `${area}, ${city}`,
       turfType,
       pricePerHour,
+      price: pricePerHour,
       openingTime,
       closingTime,
       description,
@@ -51,8 +53,9 @@ export const OwnerApply = () => {
       images: [imageUrl]
     });
 
-    showToast(`Application submitted! Reference ID: ${app.applicationId} 🚀`, 'success');
-    navigate(`/owner/status?appId=${app.applicationId}`);
+    const refId = app?.applicationId || app?.id;
+    showToast(`Application submitted! Reference ID: ${refId} 🚀`, 'success');
+    navigate(`/owner/status?appId=${refId}`);
   };
 
   return (
@@ -126,11 +129,12 @@ export const OwnerApply = () => {
               <div className="form-group">
                 <label>City *</label>
                 <select className="form-select" value={city} onChange={(e) => setCity(e.target.value)}>
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Bengaluru">Bengaluru</option>
-                  <option value="Delhi">Delhi / NCR</option>
-                  <option value="Pune">Pune</option>
-                  <option value="Hyderabad">Hyderabad</option>
+                  <optgroup label="Popular Metros">
+                    {POPULAR_METROS.map(c => <option key={c} value={c}>{c}</option>)}
+                  </optgroup>
+                  <optgroup label="All Indian Cities (A-Z)">
+                    {ALL_INDIAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </optgroup>
                 </select>
               </div>
             </div>

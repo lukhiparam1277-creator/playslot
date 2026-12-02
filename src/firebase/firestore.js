@@ -22,7 +22,9 @@ export const COLLECTIONS = {
   BOOKINGS: 'bookings',
   APPLICATIONS: 'partnerApplications',
   SLOTS: 'slots',
-  REVIEWS: 'reviews'
+  REVIEWS: 'reviews',
+  CONTACT: 'contactInquiries',
+  DISPUTES: 'disputes'
 };
 
 /**

@@ -1,7 +1,18 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 export const Footer = () => {
+  const { pathname } = useLocation();
+
+  // Hide the consumer footer on dedicated SaaS console/dashboard pages
+  const isConsoleRoute = pathname.startsWith('/owner/dashboard') ||
+                         pathname.startsWith('/admin/dashboard') ||
+                         pathname.startsWith('/admin/owner-requests');
+
+  if (isConsoleRoute) {
+    return null;
+  }
+
   return (
     <footer>
       <div className="container">
@@ -29,6 +40,7 @@ export const Footer = () => {
               <li><Link to="/sports">Sports Categories</Link></li>
               <li><Link to="/venues">All Sports Arenas</Link></li>
               <li><Link to="/my-bookings">My Slot Bookings</Link></li>
+              <li><Link to="/about">About PlaySlot</Link></li>
               <li><Link to="/contact">Help & Support</Link></li>
             </ul>
           </div>
@@ -58,11 +70,11 @@ export const Footer = () => {
 
         <div className="footer-bottom">
           <div>© {new Date().getFullYear()} PlaySlot Technologies Private Limited. All rights reserved.</div>
-          <div style={{ display: 'flex', gap: '20px' }}>
-            <span>Privacy Policy</span>
-            <span>Terms of Service</span>
-            <span>Refund Policy</span>
-            <span>Security</span>
+          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+            <Link to="/privacy-policy" style={{ color: 'inherit' }}>Privacy Policy</Link>
+            <Link to="/terms" style={{ color: 'inherit' }}>Terms of Service</Link>
+            <Link to="/refund-policy" style={{ color: 'inherit' }}>Refund Policy</Link>
+            <Link to="/about" style={{ color: 'inherit' }}>About Us</Link>
           </div>
         </div>
       </div>

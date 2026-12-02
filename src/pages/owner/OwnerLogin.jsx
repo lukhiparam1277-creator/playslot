@@ -11,9 +11,13 @@ export const OwnerLogin = () => {
   const [email, setEmail] = useState('owner@playslot.com');
   const [password, setPassword] = useState('password123');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login(email, 'turf_owner', 'Vikram Malhotra');
+    const res = await login(email, 'turf_owner', 'Vikram Malhotra', password);
+    if (!res || res.success === false) {
+      showToast(res?.message || 'Invalid turf owner credentials.', 'error');
+      return;
+    }
     showToast('Logged into Turf Owner Console! 🏟️', 'success');
     navigate('/owner/dashboard');
   };
