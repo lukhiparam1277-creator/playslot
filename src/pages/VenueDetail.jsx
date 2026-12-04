@@ -116,6 +116,11 @@ export const VenueDetail = () => {
   };
 
   const handleProceedToBook = () => {
+    if (!currentUser) {
+      showToast('Please sign in or create an account to confirm your booking.', 'info');
+      navigate('/login', { state: { from: { pathname: `/venues/${turf.id}` } } });
+      return;
+    }
     if (isSuspended) {
       showToast('Online bookings for this venue are temporarily suspended.', 'error');
       return;

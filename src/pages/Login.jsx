@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -7,6 +7,7 @@ export const Login = () => {
   const { login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [selectedRole, setSelectedRole] = useState('user'); // 'user' | 'turf_owner'
   const [email, setEmail] = useState('user@playslot.com');
@@ -34,7 +35,8 @@ export const Login = () => {
     if (selectedRole === 'turf_owner') {
       navigate('/owner/dashboard');
     } else {
-      navigate('/venues');
+      const redirectTo = location.state?.from?.pathname || '/venues';
+      navigate(redirectTo, { replace: true });
     }
   };
 

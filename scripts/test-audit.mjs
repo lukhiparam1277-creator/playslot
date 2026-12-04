@@ -310,6 +310,7 @@ describe('Security & Quality Audit Regression Test Suite', () => {
       assert.match(authContext, /checkRateLimit/);
       assert.match(authContext, /hashPasswordSHA256/);
       assert.doesNotMatch(authContext, /switchRole/);
+      assert.match(authContext, /return null;/);
       assert.match(adminDashboard, /Download Full JSON Backup/);
       assert.match(firestoreRules, /match \/contactInquiries\/\{inquiryId\}/);
       assert.match(venueDetail, /TEST SANDBOX/);

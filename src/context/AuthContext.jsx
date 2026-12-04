@@ -35,20 +35,8 @@ export const AuthProvider = ({ children }) => {
     } catch (e) {
       console.warn('Auth initial parse error:', e);
     }
-    // Default active athlete profile for smooth demo interaction
-    return {
-      id: 'user-1',
-      uid: 'user-1',
-      name: 'Rahul Sharma',
-      email: 'user@playslot.com',
-      phone: '+91 98765 43210',
-      role: 'user', // 'user' | 'turf_owner' | 'admin'
-      city: 'Mumbai',
-      status: 'Active',
-      joinedDate: '2025-01-15',
-      totalBookings: 2,
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'
-    };
+    // Start unauthenticated until the user signs in or registers
+    return null;
   });
 
   // Sync to local storage
