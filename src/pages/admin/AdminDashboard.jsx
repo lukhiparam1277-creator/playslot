@@ -5,6 +5,7 @@ import { WeeklyBarChart, AreaGrowthChart, DonutDistributionChart, PeakOccupancyB
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { ImageUploadField } from '../../components/common/ImageUploadField';
 
 // Client-side CSV Exporter Utility
 const downloadCSV = (filename, headers, rows) => {
@@ -137,6 +138,7 @@ export default function AdminDashboard() {
   // Modals State
   const [turfModalOpen, setTurfModalOpen] = useState(false);
   const [editingTurf, setEditingTurf] = useState(null);
+  const [isUploadingModalImage, setIsUploadingModalImage] = useState(false);
   const [turfForm, setTurfForm] = useState({
     name: '', city: 'Mumbai', area: '', address: '', price: 1400,
     sports: ['Football'], rating: 4.8,
@@ -331,10 +333,12 @@ export default function AdminDashboard() {
 
   // Turf Handlers
   const handleOpenTurfModal = (turf = null) => {
+    setIsUploadingModalImage(false);
     if (turf) {
       setEditingTurf(turf);
       setTurfForm({
         ...turf,
+        image: turf.image || turf.images?.[0] || '',
         sports: Array.isArray(turf.sports) ? turf.sports : (Array.isArray(turf.sportsAvailable) ? turf.sportsAvailable : [turf.sport || 'Box Cricket']),
         amenities: Array.isArray(turf.amenities) ? turf.amenities : (Array.isArray(turf.facilities) ? turf.facilities : ['Parking', 'Floodlights']),
         status: turf.status || 'Approved'
@@ -354,13 +358,25 @@ export default function AdminDashboard() {
 
   const handleSaveTurf = (e) => {
     e.preventDefault();
+    if (isUploadingModalImage) {
+      toast('Please wait for image upload to finish', 'info');
+      return;
+    }
     if (!turfForm.name || !turfForm.city || !turfForm.price) {
       toast('Please fill all required venue fields', 'error');
       return;
     }
+    const primaryImage = (turfForm.image || '').trim();
+    const existingImages = Array.isArray(turfForm.images) ? turfForm.images : [];
+    const syncedImages = primaryImage
+      ? [primaryImage, ...existingImages.filter((img) => img && img !== primaryImage && img !== editingTurf?.image)]
+      : existingImages.filter((img) => img && img !== editingTurf?.image);
+
     if (editingTurf) {
       updateTurf(editingTurf.id, {
         ...turfForm,
+        image: primaryImage,
+        images: syncedImages,
         pricePerHour: parseInt(turfForm.price),
         price: parseInt(turfForm.price)
       });
@@ -374,6 +390,8 @@ export default function AdminDashboard() {
     } else {
       addTurf({
         ...turfForm,
+        image: primaryImage,
+        images: syncedImages,
         pricePerHour: parseInt(turfForm.price),
         price: parseInt(turfForm.price),
         status: 'Approved'
@@ -497,6 +515,7 @@ export default function AdminDashboard() {
 
   // Sport Handlers
   const handleOpenSportModal = (sp = null) => {
+    setIsUploadingModalImage(false);
     if (sp) {
       setEditingSport(sp);
       setSportForm({ ...sp });
@@ -513,6 +532,10 @@ export default function AdminDashboard() {
 
   const handleSaveSport = (e) => {
     e.preventDefault();
+    if (isUploadingModalImage) {
+      toast('Please wait for image upload to finish', 'info');
+      return;
+    }
     if (!sportForm.name) {
       toast('Sport name is required', 'error');
       return;
@@ -3088,16 +3111,14 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="form-group" style={{ marginBottom: '14px' }}>
-                <label>Image URL</label>
-                <input
-                  type="url"
-                  className="form-input"
-                  value={turfForm.image}
-                  onChange={(e) => setTurfForm({ ...turfForm, image: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
-                />
-              </div>
+              <ImageUploadField
+                label="Arena Image (Upload or URL)"
+                value={turfForm.image}
+                onChange={(nextUrl) => setTurfForm((prev) => ({ ...prev, image: nextUrl }))}
+                storagePath={editingTurf?.id ? `venues/${editingTurf.id}` : 'venues/general'}
+                onUploadingChange={setIsUploadingModalImage}
+                onNotify={(msg, type) => toast(msg, type)}
+              />
 
               <div className="form-group" style={{ marginBottom: '14px' }}>
                 <label>Description</label>
@@ -3111,7 +3132,9 @@ export default function AdminDashboard() {
 
               <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
                 <button type="button" onClick={() => setTurfModalOpen(false)} className="btn btn-outline">Cancel</button>
-                <button type="submit" className="btn btn-primary">{editingTurf ? 'Save Changes' : 'Publish Arena'}</button>
+                <button type="submit" className="btn btn-primary" disabled={isUploadingModalImage}>
+                  {isUploadingModalImage ? 'Uploading Image...' : (editingTurf ? 'Save Changes' : 'Publish Arena')}
+                </button>
               </div>
             </form>
           </div>
@@ -3336,16 +3359,14 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="form-group" style={{ marginBottom: '14px' }}>
-                <label>Image URL</label>
-                <input
-                  type="url"
-                  className="form-input"
-                  value={sportForm.image}
-                  onChange={(e) => setSportForm({ ...sportForm, image: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
-                />
-              </div>
+              <ImageUploadField
+                label="Sport Image (Upload or URL)"
+                value={sportForm.image}
+                onChange={(nextUrl) => setSportForm((prev) => ({ ...prev, image: nextUrl }))}
+                storagePath="uploads"
+                onUploadingChange={setIsUploadingModalImage}
+                onNotify={(msg, type) => toast(msg, type)}
+              />
 
               <div className="form-group" style={{ marginBottom: '14px' }}>
                 <label>Description</label>
@@ -3359,7 +3380,9 @@ export default function AdminDashboard() {
 
               <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
                 <button type="button" onClick={() => setSportModalOpen(false)} className="btn btn-outline">Cancel</button>
-                <button type="submit" className="btn btn-primary">{editingSport ? 'Save Sport' : 'Add to Catalog'}</button>
+                <button type="submit" className="btn btn-primary" disabled={isUploadingModalImage}>
+                  {isUploadingModalImage ? 'Uploading Image...' : (editingSport ? 'Save Sport' : 'Add to Catalog')}
+                </button>
               </div>
             </form>
           </div>
