@@ -46,8 +46,8 @@ export const MyBookings = () => {
   };
 
   return (
-    <div style={{ padding: '40px 0 80px 0' }}>
-      <div className="container">
+    <div className="my-bookings-page" style={{ padding: '40px 0 80px 0' }}>
+      <div className="container no-print">
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
           <div>

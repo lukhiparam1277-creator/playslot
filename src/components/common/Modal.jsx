@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-export const Modal = ({ isOpen, title, onClose, children, footer, maxWidth = '620px' }) => {
+export const Modal = ({ isOpen, title, onClose, children, footer, maxWidth = '620px', overlayClassName = '' }) => {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -14,7 +14,7 @@ export const Modal = ({ isOpen, title, onClose, children, footer, maxWidth = '62
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className={`modal-overlay ${overlayClassName}`.trim()} onClick={onClose}>
       <div
         className="modal-card"
         style={{ maxWidth }}

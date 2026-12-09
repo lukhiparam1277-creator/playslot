@@ -1873,3 +1873,94 @@ footer {
   background: #CBD5E1 !important;
 }
 
+/* Single-Page Ticket & Receipt Print Styles */
+@page {
+  size: auto;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body,
+  .app-container {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .navbar,
+  .mobile-bottom-nav,
+  .footer,
+  .modal-close,
+  .no-print {
+    display: none !important;
+  }
+
+  .my-bookings-page,
+  .booking-success-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+  }
+
+  body:has(.printable-ticket-modal) .owner-layout,
+  body:has(.printable-ticket-modal) .admin-layout,
+  body:has(.printable-ticket-modal) .modal-overlay:not(.printable-ticket-modal) {
+    display: none !important;
+  }
+
+  .modal-overlay.printable-ticket-modal {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  .modal-overlay.printable-ticket-modal .modal-card {
+    box-shadow: none !important;
+    border: 1.5px solid #CBD5E1 !important;
+    border-radius: 16px !important;
+    max-width: 540px !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 auto !important;
+    padding: 22px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .modal-overlay.printable-ticket-modal .modal-header {
+    margin-bottom: 14px !important;
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+  }
+
+  .ticket-card {
+    box-shadow: none !important;
+    border: 1.5px solid #CBD5E1 !important;
+    max-width: 540px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .modal-overlay.printable-ticket-modal .ticket-card {
+    border: none !important;
+    padding: 0 !important;
+  }
+}
+

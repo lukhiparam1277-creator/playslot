@@ -18,7 +18,7 @@ export const BookingSuccess = () => {
   }
 
   return (
-    <div className="container" style={{ padding: '60px 20px' }}>
+    <div className="container booking-success-page" style={{ padding: '60px 20px' }}>
       <div className="ticket-card">
         <div className="ticket-header">
           <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🎉</div>
@@ -58,7 +58,7 @@ export const BookingSuccess = () => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <div className="no-print" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <button onClick={() => window.print()} className="btn btn-outline-dark" style={{ flex: 1 }}>
               Print Receipt 🖨️
             </button>

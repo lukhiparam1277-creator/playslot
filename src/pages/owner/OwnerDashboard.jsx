@@ -438,7 +438,7 @@ export const OwnerDashboard = () => {
     }
     setIsAddSlotModalOpen(false);
     setCustomSlotTime(PRESET_TIME_SLOTS[0]);
-                      setIsCustomTiming(false);
+    setIsCustomTiming(false);
     showToast(`Slot "${timeTrimmed}" added!`, 'success');
   };
 
@@ -557,7 +557,7 @@ export const OwnerDashboard = () => {
                     Manage turf arenas, configure slot timings & pricing, and audit reservations
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div className="no-print" style={{ display: 'flex', gap: '10px' }}>
                   <span className="badge badge-success">● Live Accepting Bookings</span>
                   <Link to="/venues" target="_blank" className="btn btn-outline-dark btn-sm">Public View ↗</Link>
                 </div>
@@ -1325,7 +1325,7 @@ export const OwnerDashboard = () => {
                           <td>{b.playersCount || 6}</td>
                           <td><strong style={{ color: '#059669' }}>₹{b.totalAmount}</strong></td>
                           <td><span className={`badge ${b.status === 'Confirmed' ? 'badge-success' : (b.status === 'Completed' ? 'badge-primary' : 'badge-danger')}`}>{b.status}</span></td>
-                                                    <td>
+                          <td>
                             <button
                               onClick={() => setReceiptBooking(b)}
                               className="btn btn-outline-dark btn-sm"
@@ -1772,11 +1772,12 @@ export const OwnerDashboard = () => {
         </div>
       </Modal>
 
-            {/* Receipt Modal */}
+      {/* Receipt Modal */}
       <Modal
         isOpen={Boolean(receiptBooking)}
         onClose={() => setReceiptBooking(null)}
         title={`Official Reservation Receipt • #${receiptBooking?.bookingId}`}
+        overlayClassName="printable-ticket-modal"
       >
         {receiptBooking && (
           <div>
@@ -1814,7 +1815,7 @@ export const OwnerDashboard = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="no-print" style={{ display: 'flex', gap: '10px' }}>
               <button
                 type="button"
                 onClick={() => window.print()}
