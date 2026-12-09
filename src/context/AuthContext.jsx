@@ -124,10 +124,11 @@ export const AuthProvider = ({ children }) => {
       }
 
       let firebaseAuthenticated = false;
+      let firebaseUserObj = null;
       if (isFirebaseConfigured()) {
         try {
-          await loginWithFirebase(normalizedEmail, password);
-          firebaseAuthenticated = true;
+          firebaseUserObj = await loginWithFirebase(normalizedEmail, password);
+          firebaseAuthenticated = Boolean(firebaseUserObj?.uid);
         } catch (fbErr) {
           console.warn('[Firebase Auth] Sign-in fallback check:', fbErr.message);
         }
@@ -200,20 +201,20 @@ export const AuthProvider = ({ children }) => {
       let userObj;
       if (role === 'admin' || normalizedEmail === 'admin@playslot.com') {
         userObj = {
-          id: 'admin-1',
-          uid: 'admin-1',
-          name: 'Super Administrator',
-          email: email || 'admin@playslot.com',
+          id: firebaseUserObj?.uid || 'admin-1',
+          uid: firebaseUserObj?.uid || 'admin-1',
+          name: firebaseUserObj?.displayName || 'Super Administrator',
+          email: firebaseUserObj?.email || email || 'admin@playslot.com',
           role: 'admin',
           avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           success: true
         };
       } else if (role === 'turf_owner' || normalizedEmail === 'owner@playslot.com') {
         userObj = {
-          id: resolvedLocalUser?.id || 'owner-1',
-          uid: resolvedLocalUser?.uid || resolvedLocalUser?.id || 'owner-1',
-          name: resolvedLocalUser?.name || name || 'Vikram Malhotra',
-          email: resolvedLocalUser?.email || email || 'owner@playslot.com',
+          id: firebaseUserObj?.uid || resolvedLocalUser?.id || 'owner-1',
+          uid: firebaseUserObj?.uid || resolvedLocalUser?.uid || resolvedLocalUser?.id || 'owner-1',
+          name: firebaseUserObj?.displayName || resolvedLocalUser?.name || name || 'Vikram Malhotra',
+          email: firebaseUserObj?.email || resolvedLocalUser?.email || email || 'owner@playslot.com',
           phone: resolvedLocalUser?.phone || '+91 98201 23456',
           role: 'turf_owner',
           city: resolvedLocalUser?.city || 'Mumbai',
@@ -222,10 +223,10 @@ export const AuthProvider = ({ children }) => {
         };
       } else {
         userObj = {
-          id: resolvedLocalUser?.id || ('user-' + Date.now()),
-          uid: resolvedLocalUser?.uid || resolvedLocalUser?.id || ('user-' + Date.now()),
-          name: resolvedLocalUser?.name || name || (email ? email.split('@')[0].toUpperCase() : 'Rahul Sharma'),
-          email: resolvedLocalUser?.email || email || 'user@playslot.com',
+          id: firebaseUserObj?.uid || resolvedLocalUser?.id || ('user-' + Date.now()),
+          uid: firebaseUserObj?.uid || resolvedLocalUser?.uid || resolvedLocalUser?.id || ('user-' + Date.now()),
+          name: firebaseUserObj?.displayName || resolvedLocalUser?.name || name || (email ? email.split('@')[0].toUpperCase() : 'Rahul Sharma'),
+          email: firebaseUserObj?.email || resolvedLocalUser?.email || email || 'user@playslot.com',
           phone: resolvedLocalUser?.phone || '+91 98765 43210',
           role: resolvedLocalUser?.role || 'user',
           city: resolvedLocalUser?.city || 'Mumbai',
@@ -266,9 +267,10 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: `Too many requests. Please wait ${rateStatus.retryAfterSec}s.` };
       }
 
+      let firebaseUserObj = null;
       if (isFirebaseConfigured()) {
         try {
-          await registerWithFirebase(cleanEmail, password, cleanName);
+          firebaseUserObj = await registerWithFirebase(cleanEmail, password, cleanName);
         } catch (fbErr) {
           console.warn('[Firebase Auth] Fallback to client registration:', fbErr.message);
         }
@@ -279,10 +281,11 @@ export const AuthProvider = ({ children }) => {
 
       // Restrict registration to regular 'user' role only to prevent self-elevation
       const assignedRole = 'user';
+      const resolvedUid = firebaseUserObj?.uid || ('user-' + Date.now());
 
       const newUser = {
-        id: 'user-' + Date.now(),
-        uid: 'user-' + Date.now(),
+        id: resolvedUid,
+        uid: resolvedUid,
         name: cleanName,
         email: cleanEmail,
         phone: cleanPhone,

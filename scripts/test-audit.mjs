@@ -14,8 +14,10 @@ import {
 } from '../src/utils/securityUtils.js';
 import {
   normalizeDateString,
+  getLocalDateString,
   isPastDate,
-  isPastSlot
+  isPastSlot,
+  isBookingExpired
 } from '../src/utils/dateUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -195,6 +197,16 @@ describe('Security & Quality Audit Regression Test Suite', () => {
       assert.match(dataContext, /await bookingService\.createBooking\(newBooking\)/);
       assert.match(venueDetail, /isSubmitting/);
     });
+
+    it('persists booking cancellations across refresh and auto-completes expired bookings', () => {
+      const firestoreJs = fs.readFileSync(path.join(rootDir, 'src', 'firebase', 'firestore.js'), 'utf8');
+      const authCtx = fs.readFileSync(path.join(rootDir, 'src', 'context', 'AuthContext.jsx'), 'utf8');
+      assert.match(firestoreJs, /updateBookingDocByAnyId/);
+      assert.match(dataContext, /await bookingService\.cancelBooking\(targetDocId, updated\)/);
+      assert.match(dataContext, /BOOKING_CANCELLED/);
+      assert.match(dataContext, /promoteExpiredBookings/);
+      assert.match(authCtx, /firebaseUserObj\?\.uid/);
+    });
   });
   describe('6. Super Admin Upgrade & Security Governance Audit', () => {
     const firestoreRules = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf8');
@@ -299,6 +311,9 @@ describe('Security & Quality Audit Regression Test Suite', () => {
       assert.equal(normalizeDateString('30-10-2026'), '2026-10-30');
       assert.equal(isPastDate('2020-01-01'), true);
       assert.equal(isPastSlot('2020-01-01', '08:00 PM - 09:00 PM'), true);
+      assert.equal(isBookingExpired('2020-01-01', '08:00 PM - 09:00 PM'), true);
+      assert.equal(isBookingExpired('2099-01-01', '08:00 PM - 09:00 PM'), false);
+      assert.equal(isBookingExpired(getLocalDateString(), '11:00 PM - 12:00 AM'), false);
     });
 
     it('configures lazy route code splitting, ErrorBoundary, and 500 error route', () => {

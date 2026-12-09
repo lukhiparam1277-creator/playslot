@@ -7,7 +7,23 @@ import bookingService from '../services/bookingService';
 import userService from '../services/userService';
 import ownerService from '../services/ownerService';
 import { COLLECTIONS, buildSlotLockId, subscribeToCollection } from '../firebase/firestore';
-import { getLocalDateString, normalizeDateString, isPastSlot } from '../utils/dateUtils';
+import { getLocalDateString, normalizeDateString, isPastSlot, isBookingExpired } from '../utils/dateUtils';
+
+const promoteExpiredBookings = (list = []) => {
+  if (!Array.isArray(list)) return [];
+  let changed = false;
+  const expiredDocs = [];
+  const next = list.map(b => {
+    if (b?.status?.toLowerCase() === 'confirmed' && isBookingExpired(b.date, b.timeSlot || b.slot)) {
+      changed = true;
+      const completed = { ...b, status: 'Completed' };
+      expiredDocs.push(completed);
+      return completed;
+    }
+    return b;
+  });
+  return { list: changed ? next : list, changed, expiredDocs };
+};
 
 const DataContext = createContext(null);
 
@@ -43,7 +59,7 @@ function getStorage(key, fallback) {
 export const DataProvider = ({ children }) => {
   const [sports, setSports] = useState(() => getStorage(STORAGE_KEYS.SPORTS, defaultSports));
   const [turfs, setTurfs] = useState(() => getStorage(STORAGE_KEYS.TURFS, defaultTurfs));
-  const [bookings, setBookings] = useState(() => getStorage(STORAGE_KEYS.BOOKINGS, defaultBookings));
+  const [bookings, setBookings] = useState(() => promoteExpiredBookings(getStorage(STORAGE_KEYS.BOOKINGS, defaultBookings)).list);
   const [users, setUsers] = useState(() => getStorage(STORAGE_KEYS.USERS, defaultUsers));
   const [applications, setApplications] = useState(() => getStorage(STORAGE_KEYS.APPLICATIONS, defaultApplications));
   const [slotsMap, setSlotsMap] = useState(() => getStorage(STORAGE_KEYS.SLOTS, {}));
@@ -77,7 +93,15 @@ export const DataProvider = ({ children }) => {
 
         if (!isMounted) return;
         if (Array.isArray(liveVenues) && liveVenues.length > 0) setTurfs(liveVenues);
-        if (Array.isArray(liveBookings) && liveBookings.length > 0) setBookings(liveBookings);
+        if (Array.isArray(liveBookings) && liveBookings.length > 0) {
+          const promoted = promoteExpiredBookings(liveBookings);
+          setBookings(promoted.list);
+          if (promoted.expiredDocs.length > 0) {
+            promoted.expiredDocs.forEach((docItem) => {
+              bookingService.updateBooking(docItem.id || docItem.bookingId, { status: 'Completed' }, docItem).catch(() => { });
+            });
+          }
+        }
         if (Array.isArray(liveSports) && liveSports.length > 0) setSports(liveSports);
         if (Array.isArray(liveUsers) && liveUsers.length > 0) setUsers(liveUsers);
         if (Array.isArray(liveApps) && liveApps.length > 0) setApplications(liveApps);
@@ -94,7 +118,13 @@ export const DataProvider = ({ children }) => {
     const unsubBookings = subscribeToCollection(COLLECTIONS.BOOKINGS, (liveDocs) => {
       if (!isMounted) return;
       if (Array.isArray(liveDocs) && liveDocs.length > 0) {
-        setBookings(liveDocs);
+        const promoted = promoteExpiredBookings(liveDocs);
+        setBookings(promoted.list);
+        if (promoted.expiredDocs.length > 0) {
+          promoted.expiredDocs.forEach((docItem) => {
+            bookingService.updateBooking(docItem.id || docItem.bookingId, { status: 'Completed' }, docItem).catch(() => { });
+          });
+        }
       }
     });
 
@@ -196,19 +226,33 @@ export const DataProvider = ({ children }) => {
       if (e.key === STORAGE_KEYS.BOOKINGS && e.newValue) {
         try {
           setBookings(JSON.parse(e.newValue));
-        } catch (err) {}
+        } catch (err) { }
       } else if (e.key === STORAGE_KEYS.SLOTS && e.newValue) {
         try {
           setSlotsMap(JSON.parse(e.newValue));
-        } catch (err) {}
+        } catch (err) { }
       }
     };
 
     window.addEventListener('storage', handleStorageChange);
 
+    // Periodically move any finished Confirmed matches into Completed automatically
+    const expiryTimer = setInterval(() => {
+      setBookings(prev => {
+        const promoted = promoteExpiredBookings(prev);
+        if (promoted.changed && isFirebaseConfigured()) {
+          promoted.expiredDocs.forEach((docItem) => {
+            bookingService.updateBooking(docItem.id || docItem.bookingId, { status: 'Completed' }, docItem).catch(() => { });
+          });
+        }
+        return promoted.list;
+      });
+    }, 60000);
+
     return () => {
       if (channel) channel.close();
       window.removeEventListener('storage', handleStorageChange);
+      clearInterval(expiryTimer);
     };
   }, []);
 
@@ -236,21 +280,17 @@ export const DataProvider = ({ children }) => {
   };
 
   const updateSport = async (id, sportData) => {
-    let updated = null;
-    setSports(prev => prev.map(s => {
-      if (s.id === id) {
-        updated = {
-          ...s,
-          ...sportData,
-          startingPrice: parseInt(sportData.startingPrice || sportData.price) || s.startingPrice,
-          id: s.id
-        };
-        return updated;
-      }
-      return s;
-    }));
+    const target = sports.find(s => s.id === id);
+    if (!target) return null;
+    const updated = {
+      ...target,
+      ...sportData,
+      startingPrice: parseInt(sportData.startingPrice || sportData.price) || target.startingPrice,
+      id: target.id
+    };
+    setSports(prev => prev.map(s => (s.id === id ? updated : s)));
     try {
-      if (updated) await venueService.updateSport(id, updated);
+      await venueService.updateSport(id, updated);
     } catch (e) {
       console.warn('[Firestore] Async updateSport error:', e);
     }
@@ -322,23 +362,19 @@ export const DataProvider = ({ children }) => {
   };
 
   const updateTurf = async (id, turfData) => {
-    let updated = null;
-    setTurfs(prev => prev.map(t => {
-      if (t.id === id) {
-        const priceVal = turfData.pricePerHour !== undefined ? parseInt(turfData.pricePerHour) : (turfData.price !== undefined ? parseInt(turfData.price) : t.pricePerHour);
-        updated = {
-          ...t,
-          ...turfData,
-          pricePerHour: priceVal,
-          price: priceVal,
-          id: t.id
-        };
-        return updated;
-      }
-      return t;
-    }));
+    const target = turfs.find(t => t.id === id);
+    if (!target) return null;
+    const priceVal = turfData.pricePerHour !== undefined ? parseInt(turfData.pricePerHour) : (turfData.price !== undefined ? parseInt(turfData.price) : target.pricePerHour);
+    const updated = {
+      ...target,
+      ...turfData,
+      pricePerHour: priceVal,
+      price: priceVal,
+      id: target.id
+    };
+    setTurfs(prev => prev.map(t => (t.id === id ? updated : t)));
     try {
-      if (updated) await venueService.updateVenue(id, updated);
+      await venueService.updateVenue(id, updated);
     } catch (e) {
       console.warn('[Firestore] Async updateVenue error:', e);
     }
@@ -372,7 +408,12 @@ export const DataProvider = ({ children }) => {
     const lockId = buildSlotLockId(turfId, normTarget, slotTime);
     const lockDoc = firestoreSlots[lockId];
     if (lockDoc && (lockDoc.status || '').toLowerCase() === 'booked') {
-      return true;
+      const linked = lockDoc.bookingId
+        ? bookings.find(b => b.bookingId === lockDoc.bookingId || b.id === lockDoc.bookingId)
+        : null;
+      if (!linked || (linked.status || '').toLowerCase() !== 'cancelled') {
+        return true;
+      }
     }
     return bookings.some(b =>
       b.turfId === turfId &&
@@ -393,14 +434,14 @@ export const DataProvider = ({ children }) => {
       const timings = turf && turf.slotTimings && turf.slotTimings.length > 0
         ? turf.slotTimings
         : [
-            '06:00 AM - 07:00 AM',
-            '07:00 AM - 08:00 AM',
-            '08:00 AM - 09:00 AM',
-            '05:00 PM - 06:00 PM',
-            '06:00 PM - 07:00 PM',
-            '07:00 PM - 08:00 PM',
-            '08:00 PM - 09:00 PM'
-          ];
+          '06:00 AM - 07:00 AM',
+          '07:00 AM - 08:00 AM',
+          '08:00 AM - 09:00 AM',
+          '05:00 PM - 06:00 PM',
+          '06:00 PM - 07:00 PM',
+          '07:00 PM - 08:00 PM',
+          '08:00 PM - 09:00 PM'
+        ];
       slots = timings.map((timing, idx) => ({
         id: `slot-${idx}`,
         time: timing,
@@ -430,13 +471,18 @@ export const DataProvider = ({ children }) => {
         };
       }
       if (lockDoc && (lockDoc.status || '').toLowerCase() === 'booked') {
-        return {
-          ...slot,
-          status: 'Booked',
-          bookedBy: lockDoc.bookedByName || 'Customer',
-          bookingId: lockDoc.bookingId || '',
-          isLocked: true
-        };
+        const linked = lockDoc.bookingId
+          ? bookings.find(b => b.bookingId === lockDoc.bookingId || b.id === lockDoc.bookingId)
+          : null;
+        if (!linked || (linked.status || '').toLowerCase() !== 'cancelled') {
+          return {
+            ...slot,
+            status: 'Booked',
+            bookedBy: lockDoc.bookedByName || 'Customer',
+            bookingId: lockDoc.bookingId || '',
+            isLocked: true
+          };
+        }
       }
       if (lockDoc && ((lockDoc.status || '').toLowerCase() === 'blocked' || (lockDoc.status || '').toLowerCase() === 'maintenance')) {
         return { ...slot, status: lockDoc.status, isLocked: true };
@@ -494,7 +540,7 @@ export const DataProvider = ({ children }) => {
     const currentSlots = slotsMap[key] || getSlotsForTurfAndDate(turfId, dateStr);
     const updated = currentSlots.map(s => (s.time === slotTime || s.id === slotTime ? { ...s, status: newStatus } : s));
     setSlotsMap(prev => ({ ...prev, [key]: updated }));
-    bookingService.setSlotLock(turfId, dateStr, slotTime, newStatus).catch(() => {});
+    bookingService.setSlotLock(turfId, dateStr, slotTime, newStatus).catch(() => { });
     return { success: true };
   };
 
@@ -554,6 +600,7 @@ export const DataProvider = ({ children }) => {
       id: newBookingId,
       bookingId: newBookingId,
       userId: bookingData.userId || 'user-1',
+      ownerId: bookingData.ownerId || getTurfById(turfId)?.ownerId || 'owner-1',
       userName: bookingData.userName || 'Rahul Sharma',
       userEmail: bookingData.userEmail || 'user@playslot.com',
       userPhone: bookingData.userPhone || '+91 98765 43210',
@@ -598,7 +645,7 @@ export const DataProvider = ({ children }) => {
     const updatedBookings = [newBooking, ...freshStoredBookings];
     try {
       localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updatedBookings));
-    } catch (e) {}
+    } catch (e) { }
 
     const key = `${turfId}_${booking_date}`;
     const freshSlots = getStorage(STORAGE_KEYS.SLOTS, slotsMap);
@@ -607,7 +654,7 @@ export const DataProvider = ({ children }) => {
     const updatedSlotsMap = { ...freshSlots, [key]: updatedSlotList };
     try {
       localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(updatedSlotsMap));
-    } catch (e) {}
+    } catch (e) { }
 
     setBookings(updatedBookings);
     setSlotsMap(updatedSlotsMap);
@@ -626,51 +673,102 @@ export const DataProvider = ({ children }) => {
         });
         bc.close();
       }
-    } catch (e) {}
+    } catch (e) { }
 
     return newBooking;
   };
 
   const updateBooking = async (id, bookingData) => {
-    let updated = null;
-    let cancelledBooking = null;
-    setBookings(prev => prev.map(b => {
-      if (b.id === id || b.bookingId === id) {
-        updated = {
-          ...b,
-          ...bookingData,
-          totalAmount: bookingData.totalAmount !== undefined ? parseFloat(bookingData.totalAmount) : (bookingData.amount !== undefined ? parseFloat(bookingData.amount) : b.totalAmount),
-          amount: bookingData.totalAmount !== undefined ? parseFloat(bookingData.totalAmount) : (bookingData.amount !== undefined ? parseFloat(bookingData.amount) : b.amount)
-        };
-        if (bookingData.status?.toLowerCase() === 'cancelled') {
-          cancelledBooking = updated;
-        }
-        return updated;
-      }
-      return b;
-    }));
+    const freshBookings = bookings.length > 0 ? bookings : getStorage(STORAGE_KEYS.BOOKINGS, []);
+    const target = freshBookings.find(b => b.id === id || b.bookingId === id);
+    if (!target) return null;
 
-    if (cancelledBooking) {
-      const key = `${cancelledBooking.turfId}_${cancelledBooking.date}`;
-      const slotTime = cancelledBooking.timeSlot || cancelledBooking.slot;
-      setSlotsMap(prev => {
-        if (!prev[key]) return prev;
+    const updated = {
+      ...target,
+      ...bookingData,
+      totalAmount: bookingData.totalAmount !== undefined
+        ? parseFloat(bookingData.totalAmount)
+        : (bookingData.amount !== undefined ? parseFloat(bookingData.amount) : target.totalAmount),
+      amount: bookingData.totalAmount !== undefined
+        ? parseFloat(bookingData.totalAmount)
+        : (bookingData.amount !== undefined ? parseFloat(bookingData.amount) : target.amount)
+    };
+
+    const isCancelled = updated.status?.toLowerCase() === 'cancelled';
+    const targetDocId = target.id || id;
+
+    // 1. Commit to Cloud Firestore first so refresh/cross-device listeners never restore old state
+    if (isFirebaseConfigured()) {
+      if (isCancelled) {
+        await bookingService.cancelBooking(targetDocId, updated);
+      } else {
+        await bookingService.updateBooking(targetDocId, {
+          ...bookingData,
+          totalAmount: updated.totalAmount,
+          amount: updated.amount
+        }, updated);
+      }
+    }
+
+    // 2. Persist synchronously to localStorage & React state
+    const updatedBookings = freshBookings.map(b =>
+      (b.id === id || b.bookingId === id) ? updated : b
+    );
+    try {
+      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updatedBookings));
+    } catch (e) { }
+    setBookings(updatedBookings);
+
+    // 3. Release slot availability locally & cross-tab when cancelled
+    if (isCancelled) {
+      const normDate = normalizeDateString(updated.date);
+      const slotTime = updated.timeSlot || updated.slot;
+      const key = `${updated.turfId}_${normDate}`;
+      const rawKey = `${updated.turfId}_${updated.date}`;
+      const freshSlots = getStorage(STORAGE_KEYS.SLOTS, slotsMap);
+      const nextSlotsMap = { ...freshSlots };
+      [key, rawKey].forEach(k => {
+        if (nextSlotsMap[k]) {
+          nextSlotsMap[k] = nextSlotsMap[k].map(s =>
+            (s.time === slotTime || s.id === slotTime) ? { ...s, status: 'Available', isLocked: false } : s
+          );
+        }
+      });
+      try {
+        localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(nextSlotsMap));
+      } catch (e) { }
+      setSlotsMap(nextSlotsMap);
+
+      const lockId = buildSlotLockId(updated.turfId, normDate, slotTime);
+      setFirestoreSlots(prev => {
+        if (!prev[lockId]) return prev;
         return {
           ...prev,
-          [key]: prev[key].map(s => (s.time === slotTime || s.id === slotTime) ? { ...s, status: 'Available' } : s)
+          [lockId]: {
+            ...prev[lockId],
+            status: 'Available',
+            bookingId: null,
+            bookedByUserId: null,
+            bookedByName: null
+          }
         };
       });
+
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel('playslot_realtime_events');
+          bc.postMessage({
+            type: 'BOOKING_CANCELLED',
+            turfId: updated.turfId,
+            date: normDate,
+            slotTime,
+            bookingId: updated.bookingId || updated.id
+          });
+          bc.close();
+        }
+      } catch (e) { }
     }
 
-    try {
-      if (cancelledBooking) {
-        await bookingService.cancelBooking(id, cancelledBooking);
-      } else if (updated) {
-        await bookingService.updateBooking(id, updated);
-      }
-    } catch (e) {
-      console.warn('[Firestore] Async updateBooking error:', e);
-    }
     return updated;
   };
 
@@ -731,16 +829,12 @@ export const DataProvider = ({ children }) => {
   };
 
   const updateUser = async (id, userData) => {
-    let updated = null;
-    setUsers(prev => prev.map(u => {
-      if (u.id === id) {
-        updated = { ...u, ...userData, id: u.id };
-        return updated;
-      }
-      return u;
-    }));
+    const target = users.find(u => u.id === id);
+    if (!target) return null;
+    const updated = { ...target, ...userData, id: target.id };
+    setUsers(prev => prev.map(u => (u.id === id ? updated : u)));
     try {
-      if (updated) await userService.updateUser(id, updated);
+      await userService.updateUser(id, updated);
     } catch (e) {
       console.warn('[Firestore] Async updateUser error:', e);
     }

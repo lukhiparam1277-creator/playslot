@@ -177,12 +177,65 @@ export const setSlotLockState = async (turfId, dateStr, slotTime, status = 'Avai
       ...extra,
       updatedAt: serverTimestamp()
     };
+    if (status === 'Available') {
+      const existingSnap = await getDoc(lockRef);
+      if (!existingSnap.exists()) {
+        return payload;
+      }
+      await updateDoc(lockRef, payload);
+      return payload;
+    }
     await setDoc(lockRef, payload, { merge: true });
     return payload;
   } catch (error) {
     console.warn(`[Firestore] Error updating slot lock ${slotLockId}:`, error);
-    return null;
+    throw error;
   }
+};
+
+/**
+ * Find and update a booking document by document ID or bookingId field
+ */
+export const updateBookingDocByAnyId = async (id, data, bookingRecord = null) => {
+  if (!isFirebaseConfigured()) return { id, ...data };
+  const candidateIds = Array.from(new Set([
+    bookingRecord?.id,
+    id,
+    bookingRecord?.bookingId
+  ].filter(Boolean)));
+
+  for (const docId of candidateIds) {
+    try {
+      const docRef = doc(db, COLLECTIONS.BOOKINGS, docId);
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const payload = { ...data, updatedAt: serverTimestamp() };
+        await updateDoc(docRef, payload);
+        return { id: docId, ...payload };
+      }
+    } catch (error) {
+      if (error?.code !== 'not-found') {
+        console.error(`[Firestore] Error updating booking ${docId}:`, error);
+        throw error;
+      }
+    }
+  }
+
+  // Fallback query by bookingId field in case document was created with an auto-generated ID
+  const lookupBookingId = bookingRecord?.bookingId || id;
+  if (lookupBookingId) {
+    const q = query(collection(db, COLLECTIONS.BOOKINGS), where('bookingId', '==', lookupBookingId));
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const targetDoc = snap.docs[0];
+      const payload = { ...data, updatedAt: serverTimestamp() };
+      await updateDoc(targetDoc.ref, payload);
+      return { id: targetDoc.id, ...payload };
+    }
+  }
+
+  // Seed/local-only booking not stored in Firestore
+  return { id, ...data, localOnly: true };
 };
 
 /**

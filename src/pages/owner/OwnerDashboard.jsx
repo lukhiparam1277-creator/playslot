@@ -531,7 +531,7 @@ export const OwnerDashboard = () => {
             </li>
           </ul>
 
-          <div style={{ marginTop: 'auto', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+          <div className="sidebar-footer" style={{ marginTop: 'auto', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
             <button
               onClick={() => {
                 logout();
@@ -1049,7 +1049,7 @@ export const OwnerDashboard = () => {
 
               {/* Filter Row */}
               <div className="search-card" style={{ marginBottom: '28px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '16px', alignItems: 'end' }}>
+                <div className="owner-slot-filter-grid">
                   <div className="form-group">
                     <label>Select Turf Arena</label>
                     <select
@@ -1094,7 +1094,7 @@ export const OwnerDashboard = () => {
                       setIsAddSlotModalOpen(true);
                     }}
                     className="btn btn-primary"
-                    style={{ height: '48px' }}
+                    style={{ height: '48px', padding: '0 22px', whiteSpace: 'nowrap' }}
                   >
                     + Add Custom Slot
                   </button>
@@ -1123,7 +1123,7 @@ export const OwnerDashboard = () => {
                       Hide Expired Slots
                     </label>
 
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <span className="badge badge-success">● Available</span>
                       <span className="badge badge-danger">● Booked</span>
                       <span className="badge badge-dark">● Blocked</span>
@@ -1132,8 +1132,8 @@ export const OwnerDashboard = () => {
                   </div>
                 </div>
 
-                <div className="slots-scroll-container" style={{ maxHeight: '480px', overflowY: 'auto', paddingRight: '6px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '16px' }}>
+                <div className="slots-scroll-container" style={{ overflowY: 'visible', paddingRight: '2px' }}>
+                  <div className="owner-slot-cards-grid">
                     {(hidePastSlots ? currentSlots.filter(s => !isPastSlot(selectedDate, s.time)) : currentSlots).map((slot, idx) => {
                       const isBooked = slot.status === 'Booked' || (isSlotBooked && isSlotBooked(selectedTurfId, selectedDate, slot.time));
                       const isPast = isPastSlot(selectedDate, slot.time);
@@ -1154,8 +1154,8 @@ export const OwnerDashboard = () => {
                             transition: 'all 0.2s ease'
                           }}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <strong style={{ fontSize: '0.92rem', color: isExpired ? '#94A3B8' : 'var(--text-dark)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <strong style={{ fontSize: '0.94rem', color: isExpired ? '#94A3B8' : 'var(--text-dark)', whiteSpace: 'nowrap' }}>
                               ⏰ {slot.time}
                             </strong>
                             {isBooked ? (
@@ -1192,8 +1192,8 @@ export const OwnerDashboard = () => {
                             </div>
                           ) : null}
 
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
-                            <span style={{ fontSize: '0.95rem', fontWeight: '800', color: isBooked ? '#991B1B' : (isExpired ? '#94A3B8' : 'var(--primary-color)') }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '6px', gap: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.96rem', fontWeight: '800', whiteSpace: 'nowrap', color: isBooked ? '#991B1B' : (isExpired ? '#94A3B8' : 'var(--primary-color)') }}>
                               ₹{slot.price} / hr
                             </span>
 

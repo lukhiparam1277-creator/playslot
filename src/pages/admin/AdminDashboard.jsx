@@ -753,9 +753,9 @@ export default function AdminDashboard() {
           {/* Navigation Items */}
           <ul className="admin-nav" style={{ flex: 1 }}>
             {/* Core Management */}
-            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '0.6px', padding: '6px 14px', textTransform: 'uppercase' }}>
+            <li className="admin-nav-divider">
               Core Operations
-            </div>
+            </li>
 
             <li className={`admin-nav-item ${activeTab === 'overview' ? 'active' : ''}`}>
               <button onClick={() => setActiveTab('overview')}>
@@ -826,9 +826,9 @@ export default function AdminDashboard() {
             </li>
 
             {/* Financial & Governance */}
-            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '0.6px', padding: '14px 14px 6px 14px', textTransform: 'uppercase' }}>
+            <li className="admin-nav-divider">
               Financial & Support
-            </div>
+            </li>
 
             <li className={`admin-nav-item ${activeTab === 'finance' ? 'active' : ''}`}>
               <button onClick={() => setActiveTab('finance')}>
@@ -905,7 +905,7 @@ export default function AdminDashboard() {
           </ul>
 
           {/* Logout Button */}
-          <div style={{ paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="sidebar-footer" style={{ paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               onClick={() => {
                 logout();
@@ -1253,7 +1253,7 @@ export default function AdminDashboard() {
             <div>
               {/* Search & Filter Bar */}
               <div className="table-card" style={{ padding: '16px 20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px', alignItems: 'center' }}>
+                <div className="admin-filter-grid-3">
                   <div className="form-group" style={{ margin: 0 }}>
                     <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--text-muted)' }}>SEARCH ARENAS</label>
                     <input
@@ -1458,7 +1458,7 @@ export default function AdminDashboard() {
             <div>
               {/* Search & Filter Bar */}
               <div className="table-card" style={{ padding: '16px 20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px', alignItems: 'center' }}>
+                <div className="admin-filter-grid-3">
                   <div className="form-group" style={{ margin: 0 }}>
                     <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--text-muted)' }}>SEARCH USERS</label>
                     <input
@@ -1618,7 +1618,7 @@ export default function AdminDashboard() {
             <div>
               {/* Search & Filter Bar */}
               <div className="table-card" style={{ padding: '16px 20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px', alignItems: 'center' }}>
+                <div className="admin-filter-grid-2">
                   <div className="form-group" style={{ margin: 0 }}>
                     <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--text-muted)' }}>SEARCH BOOKINGS REGISTRY</label>
                     <input
@@ -1723,15 +1723,19 @@ export default function AdminDashboard() {
                               <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
                                 {b.status?.toLowerCase() === 'confirmed' && (
                                   <button
-                                    onClick={() => {
-                                      updateBookingStatus(b.id || b.bookingId, 'Completed');
-                                      logAdminActivity({
-                                        category: 'Match Registry',
-                                        action: 'Marked Reservation Completed',
-                                        affectedRecord: `Booking #${b.bookingId || b.id}`,
-                                        details: `Match slot verified as finished.`
-                                      });
-                                      toast('Marked reservation as completed ✓', 'success');
+                                    onClick={async () => {
+                                      try {
+                                        await updateBookingStatus(b.id || b.bookingId, 'Completed');
+                                        logAdminActivity({
+                                          category: 'Match Registry',
+                                          action: 'Marked Reservation Completed',
+                                          affectedRecord: `Booking #${b.bookingId || b.id}`,
+                                          details: `Match slot verified as finished.`
+                                        });
+                                        toast('Marked reservation as completed ✓', 'success');
+                                      } catch (err) {
+                                        toast(err?.message || 'Failed to update booking status', 'error');
+                                      }
                                     }}
                                     className="btn btn-secondary btn-sm"
                                     title="Mark Completed"
@@ -1741,16 +1745,20 @@ export default function AdminDashboard() {
                                 )}
                                 {b.status?.toLowerCase() === 'confirmed' && (
                                   <button
-                                    onClick={() => {
+                                    onClick={async () => {
                                       if (window.confirm(`Cancel reservation #${b.bookingId || b.id}?`)) {
-                                        updateBookingStatus(b.id || b.bookingId, 'Cancelled');
-                                        logAdminActivity({
-                                          category: 'Match Registry',
-                                          action: 'Cancelled Reservation',
-                                          affectedRecord: `Booking #${b.bookingId || b.id}`,
-                                          details: `Reservation cancelled by administrator.`
-                                        });
-                                        toast('Reservation cancelled', 'info');
+                                        try {
+                                          await updateBookingStatus(b.id || b.bookingId, 'Cancelled');
+                                          logAdminActivity({
+                                            category: 'Match Registry',
+                                            action: 'Cancelled Reservation',
+                                            affectedRecord: `Booking #${b.bookingId || b.id}`,
+                                            details: `Reservation cancelled by administrator.`
+                                          });
+                                          toast('Reservation cancelled', 'info');
+                                        } catch (err) {
+                                          toast(err?.message || 'Failed to cancel reservation', 'error');
+                                        }
                                       }
                                     }}
                                     className="btn btn-outline-dark btn-sm"
@@ -1963,7 +1971,7 @@ export default function AdminDashboard() {
 
               {/* Search & Status Filters */}
               <div className="table-card" style={{ padding: '16px 20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px', alignItems: 'center' }}>
+                <div className="admin-filter-grid-2">
                   <div className="form-group" style={{ margin: 0 }}>
                     <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--text-muted)' }}>SEARCH PAYOUTS</label>
                     <input
@@ -2177,7 +2185,7 @@ export default function AdminDashboard() {
 
               {/* Filters */}
               <div className="table-card" style={{ padding: '16px 20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px', alignItems: 'center' }}>
+                <div className="admin-filter-grid-3">
                   <div className="form-group" style={{ margin: 0 }}>
                     <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--text-muted)' }}>SEARCH DISPUTES</label>
                     <input
@@ -2791,7 +2799,7 @@ export default function AdminDashboard() {
             <div>
               {/* Search & Category Filter */}
               <div className="table-card" style={{ padding: '16px 20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px', alignItems: 'center' }}>
+                <div className="admin-filter-grid-2">
                   <div className="form-group" style={{ margin: 0 }}>
                     <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--text-muted)' }}>SEARCH AUDIT TRAIL</label>
                     <input
@@ -2910,7 +2918,7 @@ export default function AdminDashboard() {
                 </p>
 
                 <form onSubmit={handleSaveSettings}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '20px' }}>
                     <div className="form-group" style={{ margin: 0 }}>
                       <label style={{ fontWeight: 700, fontSize: '0.88rem' }}>Platform Commission Rate (%) *</label>
                       <input
@@ -2940,7 +2948,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '20px' }}>
                     <div className="form-group" style={{ margin: 0 }}>
                       <label style={{ fontWeight: 700, fontSize: '0.88rem' }}>Support Desk Email *</label>
                       <input
@@ -3026,7 +3034,7 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>City *</label>
                   <select
@@ -3055,7 +3063,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Hourly Rate (₹) *</label>
                   <input
@@ -3225,7 +3233,7 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Phone Number</label>
                   <input
@@ -3247,7 +3255,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Role Assignment *</label>
                   <select
@@ -3306,7 +3314,7 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Emoji / Icon</label>
                   <input
@@ -3405,7 +3413,7 @@ export default function AdminDashboard() {
             </div>
 
             <form onSubmit={handleSavePayout}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px', marginBottom: '16px' }}>
                 <div className="form-group" style={{ margin: 0 }}>
                   <label style={{ fontWeight: 700, fontSize: '0.85rem' }}>Settlement Status *</label>
                   <select
@@ -3519,7 +3527,7 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px', marginBottom: '16px' }}>
                 <div className="form-group" style={{ margin: 0 }}>
                   <label style={{ fontWeight: 700, fontSize: '0.85rem' }}>Resolution Status *</label>
                   <select
@@ -3587,7 +3595,7 @@ export default function AdminDashboard() {
             </div>
 
             <form onSubmit={handleSaveCoupon}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Coupon Code *</label>
                   <input
@@ -3613,7 +3621,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Discount Value *</label>
                   <input
@@ -3638,7 +3646,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Min Booking Value (₹)</label>
                   <input
@@ -3717,7 +3725,7 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px', marginBottom: '14px' }}>
                 <div className="form-group">
                   <label>Target Audience *</label>
                   <select

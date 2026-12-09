@@ -4,6 +4,7 @@ import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { BookingTicketModal } from '../components/bookings/BookingTicketModal';
+import { isBookingExpired } from '../utils/dateUtils';
 
 export const MyBookings = () => {
   const { bookings, cancelBooking } = useData();
@@ -17,16 +18,30 @@ export const MyBookings = () => {
     ? bookings.filter(b => b.userId === currentUser.id || b.userEmail?.toLowerCase() === currentUser.email?.toLowerCase())
     : [];
 
-  const upcomingBookings = userBookings.filter(b => b.status?.toLowerCase() === 'confirmed');
-  const completedBookings = userBookings.filter(b => b.status?.toLowerCase() === 'completed');
-  const cancelledBookings = userBookings.filter(b => b.status?.toLowerCase() === 'cancelled');
+  const normalizedUserBookings = userBookings.map(b => {
+    if (b.status?.toLowerCase() === 'confirmed' && isBookingExpired(b.date, b.timeSlot || b.slot)) {
+      return { ...b, status: 'Completed' };
+    }
+    return b;
+  });
+
+  const upcomingBookings = normalizedUserBookings.filter(b => b.status?.toLowerCase() === 'confirmed');
+  const completedBookings = normalizedUserBookings.filter(b => b.status?.toLowerCase() === 'completed');
+  const cancelledBookings = normalizedUserBookings.filter(b => b.status?.toLowerCase() === 'cancelled');
 
   const currentList = activeTab === 'completed' ? completedBookings : (activeTab === 'cancelled' ? cancelledBookings : upcomingBookings);
 
-  const handleCancel = (bookingId) => {
-    if (confirm(`Are you sure you want to cancel booking #${bookingId}? Slot will be released.`)) {
-      cancelBooking(bookingId);
-      showToast(`Booking #${bookingId} cancelled.`, 'info');
+  const handleCancel = async (booking) => {
+    const targetId = typeof booking === 'string' ? booking : (booking.id || booking.bookingId);
+    const displayId = typeof booking === 'string' ? booking : (booking.bookingId || booking.id);
+    if (confirm(`Are you sure you want to cancel booking #${displayId}? Slot will be released.`)) {
+      try {
+        await cancelBooking(targetId);
+        showToast(`Booking #${displayId} cancelled. Slot is now available.`, 'info');
+      } catch (err) {
+        console.error('Cancel booking error:', err);
+        showToast(err?.message || `Failed to cancel booking #${displayId}. Please try again.`, 'error');
+      }
     }
   };
 
@@ -110,8 +125,8 @@ export const MyBookings = () => {
                   <button onClick={() => setSelectedTicket(b)} className="btn btn-outline-dark btn-sm">
                     View Ticket 📄
                   </button>
-                  {b.status === 'Confirmed' && (
-                    <button onClick={() => handleCancel(b.bookingId)} className="btn btn-danger btn-sm">
+                  {b.status?.toLowerCase() === 'confirmed' && (
+                    <button onClick={() => handleCancel(b)} className="btn btn-danger btn-sm">
                       Cancel Slot ✕
                     </button>
                   )}

@@ -4,6 +4,7 @@ import {
   getDocById,
   createAtomicBookingWithLock,
   setSlotLockState,
+  updateBookingDocByAnyId,
   updateFirestoreDoc,
   deleteFirestoreDoc
 } from '../firebase/firestore';
@@ -33,12 +34,12 @@ export const bookingService = {
     return await createAtomicBookingWithLock(payload);
   },
 
-  async updateBooking(id, bookingData) {
-    return await updateFirestoreDoc(COLLECTIONS.BOOKINGS, id, bookingData);
+  async updateBooking(id, bookingData, bookingRecord = null) {
+    return await updateBookingDocByAnyId(id, bookingData, bookingRecord);
   },
 
   async cancelBooking(id, bookingRecord = null) {
-    const res = await updateFirestoreDoc(COLLECTIONS.BOOKINGS, id, { status: 'Cancelled' });
+    const res = await updateBookingDocByAnyId(id, { status: 'Cancelled' }, bookingRecord);
     if (bookingRecord?.turfId && bookingRecord?.date && (bookingRecord?.timeSlot || bookingRecord?.slot)) {
       await setSlotLockState(
         bookingRecord.turfId,
@@ -46,7 +47,9 @@ export const bookingService = {
         bookingRecord.timeSlot || bookingRecord.slot,
         'Available',
         { bookingId: null, bookedByUserId: null, bookedByName: null }
-      );
+      ).catch((err) => {
+        console.warn('[Firestore] Slot lock release warning:', err);
+      });
     }
     return res;
   },

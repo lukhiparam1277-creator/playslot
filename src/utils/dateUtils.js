@@ -36,6 +36,18 @@ export const isPastDate = (dateStr) => {
   return normDate < todayStr;
 };
 
+const parseTimeToMinutes = (timeStr) => {
+  if (!timeStr) return null;
+  const match = String(timeStr).trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!match) return null;
+  let hours = parseInt(match[1], 10);
+  const minutes = parseInt(match[2], 10);
+  const meridiem = match[3].toUpperCase();
+  if (meridiem === 'PM' && hours < 12) hours += 12;
+  if (meridiem === 'AM' && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+};
+
 export const isPastSlot = (dateStr, slotTime) => {
   if (!dateStr) return false;
   const normDate = normalizeDateString(dateStr);
@@ -47,20 +59,40 @@ export const isPastSlot = (dateStr, slotTime) => {
 
   // Extract start time, e.g. "07:00 AM" from "07:00 AM - 08:00 AM" or "07:00 AM"
   const startPart = slotTime.includes(' - ') ? slotTime.split(' - ')[0].trim() : slotTime.trim();
-  const match = startPart.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-  if (!match) return false;
-
-  let hours = parseInt(match[1], 10);
-  const minutes = parseInt(match[2], 10);
-  const meridiem = match[3].toUpperCase();
-  if (meridiem === 'PM' && hours < 12) hours += 12;
-  if (meridiem === 'AM' && hours === 12) hours = 0;
+  const startMins = parseTimeToMinutes(startPart);
+  if (startMins === null) return false;
 
   const now = new Date();
   const slotDate = new Date();
-  slotDate.setHours(hours, minutes, 0, 0);
+  slotDate.setHours(Math.floor(startMins / 60), startMins % 60, 0, 0);
 
   return now.getTime() >= slotDate.getTime();
+};
+
+export const isBookingExpired = (dateStr, slotTime) => {
+  if (!dateStr) return false;
+  const normDate = normalizeDateString(dateStr);
+  const todayStr = getLocalDateString();
+
+  if (normDate < todayStr) return true;
+  if (normDate > todayStr) return false;
+  if (!slotTime) return false;
+
+  const parts = String(slotTime).includes(' - ') ? String(slotTime).split(' - ').map(s => s.trim()) : [String(slotTime).trim()];
+  const startMins = parseTimeToMinutes(parts[0]);
+  let endMins = parts[1] ? parseTimeToMinutes(parts[1]) : startMins;
+  if (endMins === null) return false;
+
+  // Handle overnight end time like "11:00 PM - 12:00 AM" (end is 24:00 of the booking date)
+  if (startMins !== null && endMins <= startMins) {
+    endMins += 24 * 60;
+  }
+
+  const now = new Date();
+  const endDate = new Date();
+  endDate.setHours(Math.floor(endMins / 60), endMins % 60, 0, 0);
+
+  return now.getTime() >= endDate.getTime();
 };
 
 export const parseSlotString = (str) => {

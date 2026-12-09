@@ -246,10 +246,12 @@ img {
   gap: 4px;
   padding: 4px 12px;
   border-radius: var(--border-radius-pill);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-primary {
@@ -1264,6 +1266,43 @@ img {
   background: #F8FAFC;
 }
 
+.owner-slot-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.owner-slot-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr));
+  gap: 16px;
+}
+
+.admin-filter-grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.admin-filter-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.admin-nav-divider {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748B;
+  letter-spacing: 0.6px;
+  padding: 12px 14px 6px 14px;
+  text-transform: uppercase;
+  list-style: none;
+}
+
 /* Modals, Overlays & Dialogs (Unified Engine) */
 .modal-overlay,
 .modal-backdrop {
@@ -1506,6 +1545,35 @@ footer {
   .owner-sidebar, .admin-sidebar {
     position: relative;
     height: auto;
+    padding: 16px 18px;
+  }
+  .owner-logo, .admin-logo {
+    margin-bottom: 14px;
+  }
+  .owner-nav, .admin-nav {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+  .owner-nav-item, .admin-nav-item {
+    flex-shrink: 0;
+  }
+  .owner-nav-item a, .admin-nav-item a,
+  .owner-nav-item button, .admin-nav-item button {
+    white-space: nowrap;
+    padding: 9px 14px;
+    font-size: 0.85rem;
+  }
+  .admin-nav-divider {
+    display: none;
+  }
+  .owner-sidebar .sidebar-footer,
+  .admin-sidebar .sidebar-footer {
+    margin-top: 12px !important;
+    padding-top: 12px !important;
   }
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1649,6 +1717,11 @@ footer {
   }
   .owner-main, .admin-main {
     padding: 20px 14px;
+  }
+  .owner-slot-filter-grid,
+  .admin-filter-grid-3,
+  .admin-filter-grid-2 {
+    grid-template-columns: 1fr;
   }
   .stats-grid {
     grid-template-columns: 1fr;
