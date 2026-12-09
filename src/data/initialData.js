@@ -80,7 +80,7 @@ export const defaultSports = [
     id: 'sport-pickleball',
     name: 'Pickleball',
     icon: '🏓',
-    image: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+    image: '/images/pickleball-court.jpg',
     description: 'Dedicated cushioned pickleball courts with tournament-grade net tensioning.',
     startingPrice: 800,
     turfsCount: 16,
@@ -419,7 +419,7 @@ export const defaultTurfs = [
     ],
     facilities: ['Parking', 'Washroom', 'Flood Lights', 'Drinking Water', 'Equipment Rental'],
     images: [
-      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80'
+      '/images/pickleball-court.jpg'
     ],
     slotTimings: [
       '06:00 AM - 07:00 AM',

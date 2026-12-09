@@ -7,7 +7,7 @@ export const SPORT_IMAGES = {
   'Basketball': 'https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=1200&q=80',
   'Tennis': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1200&q=80',
   'Volleyball': 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=1200&q=80',
-  'Pickleball': 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80'
+  'Pickleball': '/images/pickleball-court.jpg'
 };
 
 export const SPORT_GALLERY_IMAGES = {
@@ -36,11 +36,14 @@ export const SPORT_GALLERY_IMAGES = {
     'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=1200&q=80'
   ],
   'Pickleball': [
-    'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80'
+    '/images/pickleball-court.jpg'
   ]
 };
 
-const BROKEN_IMAGE_TOKENS = ['photo-1521537634581-0ddea2efe258'];
+const BROKEN_IMAGE_TOKENS = [
+  'photo-1521537634581-0ddea2efe258',
+  'photo-1554068865-24cecd4e34b8'
+];
 
 export const getSportFallbackImage = (sportName = 'Box Cricket') => {
   if (!sportName) return SPORT_IMAGES['Box Cricket'];
