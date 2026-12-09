@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../context/DataContext';
+import { getSportImage, getSportFallbackImage } from '../utils/sportImages';
 
 export const Sports = () => {
   const { sports } = useData();
@@ -61,7 +62,18 @@ export const Sports = () => {
             {filteredSports.map(sport => (
               <div key={sport.id} className="sport-card">
                 <div className="sport-img-wrapper">
-                  <img src={sport.image} alt={sport.name} loading="lazy" decoding="async" />
+                  <img
+                    src={getSportImage(sport.name, sport.image)}
+                    alt={sport.name}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      const fallback = getSportFallbackImage(sport.name);
+                      if (e.currentTarget.src !== fallback) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
+                  />
                   <div className="sport-icon-badge">{sport.icon}</div>
                 </div>
                 <div className="sport-info">

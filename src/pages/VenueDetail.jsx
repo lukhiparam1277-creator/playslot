@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext';
 import { SlotPicker } from '../components/turfs/SlotPicker';
 import { Modal } from '../components/common/Modal';
 import { getLocalDateString, isPastDate, isPastSlot } from '../utils/dateUtils';
+import { getSportImage, getSportFallbackImage } from '../utils/sportImages';
 
 export const VenueDetail = () => {
   const { id } = useParams();
@@ -167,7 +168,7 @@ export const VenueDetail = () => {
     const bookingPayload = {
       turfId: turf.id,
       turfName: turf.name,
-      turfImage: turf.images?.[0] || 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
+      turfImage: getSportImage(turf.sport, turf.images?.[0] || turf.image),
       sport: turf.sport,
       date: selectedDate,
       timeSlot: selectedSlot,
@@ -261,18 +262,30 @@ export const VenueDetail = () => {
         <div className="gallery-grid">
           <div className="gallery-main">
             <img
-              src={turf.images?.[activeImageIndex] || turf.images?.[0] || 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80'}
+              src={getSportImage(turf.sport, turf.images?.[activeImageIndex] || turf.images?.[0] || turf.image)}
               alt={turf.name}
+              onError={(e) => {
+                const fallback = getSportFallbackImage(turf.sport);
+                if (e.currentTarget.src !== fallback) {
+                  e.currentTarget.src = fallback;
+                }
+              }}
             />
           </div>
           <div className="gallery-side">
             {(turf.images || []).slice(0, 2).map((img, idx) => (
               <img
                 key={idx}
-                src={img}
+                src={getSportImage(turf.sport, img)}
                 alt={`${turf.name} thumbnail`}
                 loading="lazy"
                 decoding="async"
+                onError={(e) => {
+                  const fallback = getSportFallbackImage(turf.sport);
+                  if (e.currentTarget.src !== fallback) {
+                    e.currentTarget.src = fallback;
+                  }
+                }}
                 onClick={() => setActiveImageIndex(idx)}
                 style={{
                   border: activeImageIndex === idx ? '3px solid var(--primary-color)' : 'none',

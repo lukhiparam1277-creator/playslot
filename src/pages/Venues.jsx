@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useData } from '../context/DataContext';
 import { TurfCard } from '../components/turfs/TurfCard';
@@ -15,6 +15,12 @@ export const Venues = () => {
   const [sortBy, setSortBy] = useState('featured');
   const [maxPrice, setMaxPrice] = useState(3000);
 
+  useEffect(() => {
+    setSearchQuery(searchParams.get('q') || '');
+    setSelectedSport(searchParams.get('sport') || 'All');
+    setSelectedCity(searchParams.get('city') || 'All');
+  }, [searchParams]);
+
   const filteredTurfs = useMemo(() => {
     let result = turfs.filter(t => !t.status || t.status.toLowerCase() === 'approved' || t.status.toLowerCase() === 'active');
 
@@ -29,10 +35,8 @@ export const Venues = () => {
     }
 
     if (selectedSport !== 'All') {
-      result = result.filter(t =>
-        t.sport.toLowerCase() === selectedSport.toLowerCase() ||
-        (t.sportsAvailable && t.sportsAvailable.some(s => s.toLowerCase() === selectedSport.toLowerCase()))
-      );
+      const targetSport = selectedSport.trim().toLowerCase();
+      result = result.filter(t => (t.sport || '').trim().toLowerCase() === targetSport);
     }
 
     if (selectedCity !== 'All') {
@@ -91,7 +95,14 @@ export const Venues = () => {
                 <select
                   className="form-select"
                   value={selectedSport}
-                  onChange={(e) => setSelectedSport(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedSport(val);
+                    const nextParams = new URLSearchParams(searchParams);
+                    if (val === 'All') nextParams.delete('sport');
+                    else nextParams.set('sport', val);
+                    setSearchParams(nextParams, { replace: true });
+                  }}
                 >
                   <option value="All">All Sports</option>
                   {sports.map(s => (
@@ -175,6 +186,7 @@ export const Venues = () => {
                   setSelectedType('All');
                   setMaxPrice(3000);
                   setSortBy('featured');
+                  setSearchParams({}, { replace: true });
                 }}
               >
                 Reset All Filters ✕

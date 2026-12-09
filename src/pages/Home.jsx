@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useData } from '../context/DataContext';
 import { TurfCard } from '../components/turfs/TurfCard';
 import { POPULAR_METROS, ALL_INDIAN_CITIES } from '../data/indianCities';
+import { getSportImage, getSportFallbackImage } from '../utils/sportImages';
 
 export const Home = () => {
   const { sports, turfs } = useData();
@@ -142,7 +143,16 @@ export const Home = () => {
             {sports.slice(0, 8).map(sport => (
               <Link to={`/venues?sport=${encodeURIComponent(sport.name)}`} key={sport.id} className="sport-card">
                 <div className="sport-img-wrapper">
-                  <img src={sport.image} alt={sport.name} />
+                  <img
+                    src={getSportImage(sport.name, sport.image)}
+                    alt={sport.name}
+                    onError={(e) => {
+                      const fallback = getSportFallbackImage(sport.name);
+                      if (e.currentTarget.src !== fallback) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
+                  />
                   <div className="sport-icon-badge">{sport.icon}</div>
                 </div>
                 <div className="sport-info">

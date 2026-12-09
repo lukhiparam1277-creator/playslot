@@ -8,6 +8,16 @@ import userService from '../services/userService';
 import ownerService from '../services/ownerService';
 import { COLLECTIONS, buildSlotLockId, subscribeToCollection } from '../firebase/firestore';
 import { getLocalDateString, normalizeDateString, isPastSlot, isBookingExpired } from '../utils/dateUtils';
+import { sanitizeTurfCategoryAndImages, getSportFallbackImage } from '../utils/sportImages';
+
+const normalizeTurfsList = (list = []) => {
+  const sanitized = (Array.isArray(list) ? list : []).map(sanitizeTurfCategoryAndImages);
+  const existingSports = new Set(sanitized.map(t => (t.sport || '').toLowerCase()));
+  const missingCategorySeeds = defaultTurfs
+    .filter(dt => !existingSports.has((dt.sport || '').toLowerCase()))
+    .map(sanitizeTurfCategoryAndImages);
+  return [...sanitized, ...missingCategorySeeds];
+};
 
 const promoteExpiredBookings = (list = []) => {
   if (!Array.isArray(list)) return [];
@@ -58,7 +68,7 @@ function getStorage(key, fallback) {
 
 export const DataProvider = ({ children }) => {
   const [sports, setSports] = useState(() => getStorage(STORAGE_KEYS.SPORTS, defaultSports));
-  const [turfs, setTurfs] = useState(() => getStorage(STORAGE_KEYS.TURFS, defaultTurfs));
+  const [turfs, setTurfs] = useState(() => normalizeTurfsList(getStorage(STORAGE_KEYS.TURFS, defaultTurfs)));
   const [bookings, setBookings] = useState(() => promoteExpiredBookings(getStorage(STORAGE_KEYS.BOOKINGS, defaultBookings)).list);
   const [users, setUsers] = useState(() => getStorage(STORAGE_KEYS.USERS, defaultUsers));
   const [applications, setApplications] = useState(() => getStorage(STORAGE_KEYS.APPLICATIONS, defaultApplications));
@@ -96,7 +106,7 @@ export const DataProvider = ({ children }) => {
         ]);
 
         if (!isMounted) return;
-        if (Array.isArray(liveVenues) && liveVenues.length > 0) setTurfs(liveVenues);
+        if (Array.isArray(liveVenues) && liveVenues.length > 0) setTurfs(normalizeTurfsList(liveVenues));
         if (Array.isArray(liveBookings) && liveBookings.length > 0) {
           const promoted = promoteExpiredBookings(liveBookings);
           setBookings(promoted.list);
@@ -146,7 +156,7 @@ export const DataProvider = ({ children }) => {
     const unsubVenues = subscribeToCollection(COLLECTIONS.VENUES, (liveVenues) => {
       if (!isMounted) return;
       if (Array.isArray(liveVenues) && liveVenues.length > 0) {
-        setTurfs(liveVenues);
+        setTurfs(normalizeTurfsList(liveVenues));
       }
     });
 
@@ -344,8 +354,8 @@ export const DataProvider = ({ children }) => {
       rules: turfData.rules || ['Rubber studs or sports shoes required.', 'Report 10 mins prior.'],
       facilities: turfData.facilities || turfData.amenities || ['Parking', 'Washroom', 'Flood Lights', 'Drinking Water'],
       amenities: turfData.facilities || turfData.amenities || ['Parking', 'Washroom', 'Flood Lights', 'Drinking Water'],
-      images: turfData.images && turfData.images.length > 0 ? turfData.images : [turfData.image || 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80'],
-      image: turfData.image || (turfData.images ? turfData.images[0] : 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80'),
+      images: turfData.images && turfData.images.length > 0 ? turfData.images : [turfData.image || getSportFallbackImage(turfData.sport || (Array.isArray(turfData.sports) ? turfData.sports[0] : 'Box Cricket'))],
+      image: turfData.image || (turfData.images ? turfData.images[0] : getSportFallbackImage(turfData.sport || (Array.isArray(turfData.sports) ? turfData.sports[0] : 'Box Cricket'))),
       slotTimings: turfData.slotTimings || [
         '06:00 AM - 07:00 AM',
         '07:00 AM - 08:00 AM',

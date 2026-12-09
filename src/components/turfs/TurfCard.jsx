@@ -1,11 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { getSportImage, getSportFallbackImage } from '../../utils/sportImages';
 
 export const TurfCard = ({ turf }) => {
+  const cardImg = getSportImage(turf.sport, turf.images?.[0] || turf.image);
+
   return (
     <div className="venue-card">
       <div className="venue-img-wrapper">
-        <img src={turf.images?.[0] || 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80'} alt={turf.name} loading="lazy" />
+        <img
+          src={cardImg}
+          alt={turf.name}
+          loading="lazy"
+          onError={(e) => {
+            const fallback = getSportFallbackImage(turf.sport);
+            if (e.currentTarget.src !== fallback) {
+              e.currentTarget.src = fallback;
+            }
+          }}
+        />
         <span className="badge badge-primary" style={{ position: 'absolute', top: '14px', left: '14px', background: 'rgba(255, 255, 255, 0.95)', color: 'var(--primary-color)' }}>
           🏆 {turf.sport}
         </span>

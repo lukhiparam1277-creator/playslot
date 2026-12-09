@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { BookingTicketModal } from '../components/bookings/BookingTicketModal';
 import { isBookingExpired } from '../utils/dateUtils';
+import { getSportImage, getSportFallbackImage } from '../utils/sportImages';
 
 export const MyBookings = () => {
   const { bookings, cancelBooking } = useData();
@@ -94,8 +95,14 @@ export const MyBookings = () => {
                 style={{ flexDirection: 'row', padding: '22px', alignItems: 'center', gap: '24px', marginBottom: '20px', flexWrap: 'wrap' }}
               >
                 <img
-                  src={b.turfImage || 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=400&q=80'}
+                  src={getSportImage(b.sport, b.turfImage)}
                   alt={b.turfName}
+                  onError={(e) => {
+                    const fallback = getSportFallbackImage(b.sport);
+                    if (e.currentTarget.src !== fallback) {
+                      e.currentTarget.src = fallback;
+                    }
+                  }}
                   style={{ width: '130px', height: '100px', objectFit: 'cover', borderRadius: '12px' }}
                 />
 

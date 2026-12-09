@@ -207,6 +207,16 @@ describe('Security & Quality Audit Regression Test Suite', () => {
       assert.match(dataContext, /promoteExpiredBookings/);
       assert.match(authCtx, /firebaseUserObj\?\.uid/);
     });
+
+    it('filters Venues strictly by sport category and maps sport-specific images', () => {
+      const venuesJsx = fs.readFileSync(path.join(rootDir, 'src', 'pages', 'Venues.jsx'), 'utf8');
+      const initialData = fs.readFileSync(path.join(rootDir, 'src', 'data', 'initialData.js'), 'utf8');
+      const sportImagesJs = fs.readFileSync(path.join(rootDir, 'src', 'utils', 'sportImages.js'), 'utf8');
+      assert.match(venuesJsx, /\(t\.sport \|\| ''\)\.trim\(\)\.toLowerCase\(\) === targetSport/);
+      assert.doesNotMatch(initialData, /1521537634581-0ddea2efe258/);
+      assert.match(sportImagesJs, /sanitizeTurfCategoryAndImages/);
+      assert.match(initialData, /id:\s*'turf-8'/);
+    });
   });
   describe('6. Super Admin Upgrade & Security Governance Audit', () => {
     const firestoreRules = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf8');
