@@ -1894,6 +1894,8 @@ footer {
     print-color-adjust: exact;
   }
 
+  nav,
+  footer,
   .navbar,
   .mobile-bottom-nav,
   .footer,
