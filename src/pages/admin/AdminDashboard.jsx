@@ -743,7 +743,8 @@ export default function AdminDashboard() {
                 height: '40px',
                 borderRadius: '50%',
                 objectFit: 'cover',
-                border: '2px solid #EF4444'
+                border: '2px solid #EF4444',
+                flexShrink: 0
               }}
             />
             <div style={{ overflow: 'hidden' }}>
@@ -928,7 +929,7 @@ export default function AdminDashboard() {
           </ul>
 
           {/* Logout Button */}
-          <div className="sidebar-footer" style={{ paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="sidebar-footer" style={{ marginTop: 'auto', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               onClick={() => {
                 logout();
@@ -940,15 +941,19 @@ export default function AdminDashboard() {
                 width: '100%',
                 color: '#EF4444',
                 borderColor: 'rgba(239, 68, 68, 0.3)',
-                background: 'rgba(239, 68, 68, 0.05)',
+                background: 'rgba(239, 68, 68, 0.08)',
                 fontWeight: '700',
+                fontSize: '0.84rem',
+                padding: '10px 12px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '8px'
+                gap: '8px',
+                whiteSpace: 'nowrap'
               }}
             >
-              <span>🚪</span> Log Out Super Admin
+              <span>🚪</span>
+              <span>Log Out Super Admin</span>
             </button>
           </div>
         </aside>
@@ -1348,22 +1353,22 @@ export default function AdminDashboard() {
                           return (
                             <tr key={t.id}>
                               <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: '220px' }}>
                                   <img
                                     src={t.images?.[0] || t.image || 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=200&auto=format&fit=crop&q=80'}
                                     alt={t.name}
-                                    style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover' }}
+                                    style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }}
                                   />
-                                  <div>
-                                    <strong style={{ color: 'var(--text-dark)', fontSize: '0.94rem' }}>{t.name}</strong>
-                                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                                  <div style={{ minWidth: 0 }}>
+                                    <strong style={{ color: 'var(--text-dark)', fontSize: '0.93rem', display: 'block', lineHeight: 1.3 }}>{t.name}</strong>
+                                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                                       Owner: {t.ownerName || 'Partner'} • {t.turfType || 'Outdoor'}
                                     </div>
                                   </div>
                                 </div>
                               </td>
 
-                              <td>
+                              <td style={{ whiteSpace: 'nowrap' }}>
                                 <div><strong>{t.city}</strong></div>
                                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t.area || t.location || '—'}</span>
                               </td>
@@ -1371,20 +1376,20 @@ export default function AdminDashboard() {
                               <td>
                                 <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                                   {(Array.isArray(t.sports) ? t.sports : (Array.isArray(t.sportsAvailable) ? t.sportsAvailable : [t.sport || 'Box Cricket'])).map((sp, idx) => (
-                                    <span key={idx} className="badge badge-primary" style={{ fontSize: '0.72rem', padding: '2px 6px' }}>
+                                    <span key={idx} className="badge badge-primary" style={{ fontSize: '0.72rem', padding: '3px 8px' }}>
                                       {sp}
                                     </span>
                                   ))}
                                 </div>
                               </td>
 
-                              <td>
+                              <td style={{ whiteSpace: 'nowrap' }}>
                                 <strong style={{ color: 'var(--primary-color)', fontSize: '0.96rem' }}>
                                   ₹{t.pricePerHour || t.price || 1200}
                                 </strong>
                               </td>
 
-                              <td>
+                              <td style={{ whiteSpace: 'nowrap' }}>
                                 <span style={{ fontWeight: '700', color: '#D97706' }}>⭐ {t.rating || 4.8}</span>
                               </td>
 
@@ -1552,7 +1557,7 @@ export default function AdminDashboard() {
                                 <img
                                   src={u.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
                                   alt={u.name}
-                                  style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
+                                  style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
                                 />
                                 <div>
                                   <strong style={{ color: 'var(--text-dark)', fontSize: '0.94rem' }}>{u.name}</strong>

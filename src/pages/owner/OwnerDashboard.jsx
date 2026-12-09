@@ -497,7 +497,7 @@ export const OwnerDashboard = () => {
             <img
               src={currentUser?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'}
               alt={currentUser?.name}
-              style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--secondary-color)' }}
+              style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--secondary-color)', flexShrink: 0 }}
             />
             <div style={{ overflow: 'hidden' }}>
               <div style={{ color: '#ffffff', fontWeight: '800', fontSize: '0.92rem', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
@@ -531,16 +531,28 @@ export const OwnerDashboard = () => {
             </li>
           </ul>
 
-          <div className="sidebar-footer" style={{ marginTop: 'auto', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+          <div className="sidebar-footer" style={{ marginTop: 'auto', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
             <button
               onClick={() => {
                 logout();
                 navigate('/');
               }}
               className="btn btn-outline-dark"
-              style={{ width: '100%', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.2)' }}
+              style={{
+                width: '100%',
+                color: '#FFFFFF',
+                borderColor: 'rgba(255,255,255,0.2)',
+                whiteSpace: 'nowrap',
+                fontSize: '0.86rem',
+                padding: '10px 12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
             >
-              Log Out Owner
+              <span>🚪</span>
+              <span>Log Out Owner</span>
             </button>
           </div>
         </aside>
@@ -653,16 +665,20 @@ export const OwnerDashboard = () => {
                       {myTurfs.map(t => (
                         <tr key={t.id}>
                           <td>
-                            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                              <img src={t.images?.[0]} alt={t.name} style={{ width: '45px', height: '35px', borderRadius: '6px', objectFit: 'cover' }} />
-                              <strong>{t.name}</strong>
+                            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', minWidth: '180px' }}>
+                              <img
+                                src={t.images?.[0] || t.image || 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=200&auto=format&fit=crop&q=80'}
+                                alt={t.name}
+                                style={{ width: '45px', height: '35px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }}
+                              />
+                              <strong style={{ lineHeight: 1.3 }}>{t.name}</strong>
                             </div>
                           </td>
                           <td><span className="badge badge-primary">{t.sport}</span></td>
-                          <td>{t.location}, {t.city}</td>
-                          <td><strong>₹{t.pricePerHour}</strong></td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{t.location}, {t.city}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><strong>₹{t.pricePerHour}</strong></td>
                           <td><span className="badge badge-success">{t.status}</span></td>
-                          <td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
                             <button onClick={() => { setSelectedTurfId(t.id); setActiveSection('slots'); }} className="btn btn-emerald btn-sm">
                               Slots
                             </button>
@@ -707,15 +723,24 @@ export const OwnerDashboard = () => {
                     <tbody>
                       {myTurfs.map(t => (
                         <tr key={t.id}>
-                          <td><img src={t.images?.[0]} alt={t.name} style={{ width: '60px', height: '45px', borderRadius: '8px', objectFit: 'cover' }} /></td>
-                          <td><strong>{t.name}</strong><br /><span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t.turfType} Turf</span></td>
+                          <td>
+                            <img
+                              src={t.images?.[0] || t.image || 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=200&auto=format&fit=crop&q=80'}
+                              alt={t.name}
+                              style={{ width: '60px', height: '45px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }}
+                            />
+                          </td>
+                          <td style={{ minWidth: '170px' }}>
+                            <strong style={{ display: 'block', lineHeight: 1.3 }}>{t.name}</strong>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t.turfType} Turf</span>
+                          </td>
                           <td><span className="badge badge-primary">🏆 {t.sport}</span></td>
-                          <td>{t.location}, {t.city}</td>
-                          <td><strong>₹{t.pricePerHour}</strong> / hr</td>
-                          <td>⚡ {t.slotTimings ? t.slotTimings.length : 7} Slots</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{t.location}, {t.city}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><strong>₹{t.pricePerHour}</strong> / hr</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>⚡ {t.slotTimings ? t.slotTimings.length : 7} Slots</td>
                           <td><span className="badge badge-success">{t.status}</span></td>
                           <td>
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'nowrap', whiteSpace: 'nowrap', alignItems: 'center' }}>
                               <Link to={`/venues/${t.id}`} target="_blank" className="btn btn-outline-dark btn-sm">View</Link>
                               <button onClick={() => handleStartEditTurf(t)} className="btn btn-primary btn-sm">Edit</button>
                               <button onClick={() => { setSelectedTurfId(t.id); setActiveSection('slots'); }} className="btn btn-emerald btn-sm">Slots</button>
