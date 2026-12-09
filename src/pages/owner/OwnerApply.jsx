@@ -74,7 +74,7 @@ export const OwnerApply = () => {
             <h3 style={{ fontSize: '1.2rem', fontWeight: '800', marginBottom: '16px', color: 'var(--primary-color)' }}>
               1. Owner / Merchant Contact
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px', marginBottom: '16px' }}>
               <div className="form-group">
                 <label>Owner Full Name *</label>
                 <input
@@ -114,7 +114,7 @@ export const OwnerApply = () => {
             <h3 style={{ fontSize: '1.2rem', fontWeight: '800', marginBottom: '16px', color: 'var(--primary-color)' }}>
               2. Arena Details & Specifications
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px', marginBottom: '16px' }}>
               <div className="form-group">
                 <label>Turf Arena Name *</label>
                 <input
@@ -139,7 +139,7 @@ export const OwnerApply = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px', marginBottom: '16px' }}>
               <div className="form-group">
                 <label>Area / Locality *</label>
                 <input
@@ -172,7 +172,7 @@ export const OwnerApply = () => {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '16px', marginBottom: '16px' }}>
               <div className="form-group">
                 <label>Base Price / Hour (₹)</label>
                 <input
@@ -226,7 +226,7 @@ export const OwnerApply = () => {
 
             <div className="form-group" style={{ marginBottom: '28px' }}>
               <label style={{ marginBottom: '8px' }}>Available Amenities</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 125px), 1fr))', gap: '10px' }}>
                 {['Parking', 'Washroom', 'Changing Room', 'Drinking Water', 'Flood Lights', 'Seating', 'Equipment Rental'].map(fac => (
                   <label key={fac} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', cursor: 'pointer' }}>
                     <input

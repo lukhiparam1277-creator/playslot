@@ -48,7 +48,7 @@ export const MyBookings = () => {
         </div>
 
         {/* Tab Filters */}
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '28px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
           <button
             className={`btn btn-sm ${activeTab === 'upcoming' ? 'btn-primary' : 'btn-outline-dark'}`}
             onClick={() => setActiveTab('upcoming')}
@@ -84,7 +84,7 @@ export const MyBookings = () => {
                   style={{ width: '130px', height: '100px', objectFit: 'cover', borderRadius: '12px' }}
                 />
 
-                <div style={{ flex: 1, minWidth: '240px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                     <div>
                       <h3 style={{ fontSize: '1.25rem', fontWeight: '800' }}>{b.turfName}</h3>

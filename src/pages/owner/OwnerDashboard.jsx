@@ -748,7 +748,7 @@ export const OwnerDashboard = () => {
 
               <div className="summary-card" style={{ maxWidth: '900px' }}>
                 <form onSubmit={handleSaveTurfSubmit}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px', marginBottom: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '18px', marginBottom: '16px' }}>
                     <div className="form-group">
                       <label>Turf Name *</label>
                       <input
@@ -767,7 +767,7 @@ export const OwnerDashboard = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '16px', marginBottom: '16px' }}>
                     <div className="form-group">
                       <label>City *</label>
                       <select className="form-select" value={turfCity} onChange={(e) => setTurfCity(e.target.value)}>
@@ -809,7 +809,7 @@ export const OwnerDashboard = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '16px', marginBottom: '16px' }}>
                     <div className="form-group">
                       <label>Price Per Hour (₹) *</label>
                       <input
@@ -1008,7 +1008,7 @@ export const OwnerDashboard = () => {
 
                   <div className="form-group" style={{ marginBottom: '24px' }}>
                     <label style={{ marginBottom: '8px' }}>Available Amenities</label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 125px), 1fr))', gap: '10px' }}>
                       {['Parking', 'Washroom', 'Changing Room', 'Drinking Water', 'Flood Lights', 'Seating', 'Equipment Rental'].map(fac => (
                         <label key={fac} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', cursor: 'pointer' }}>
                           <input
@@ -1049,7 +1049,7 @@ export const OwnerDashboard = () => {
 
               {/* Filter Row */}
               <div className="search-card" style={{ marginBottom: '28px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr auto', gap: '16px', alignItems: 'end' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '16px', alignItems: 'end' }}>
                   <div className="form-group">
                     <label>Select Turf Arena</label>
                     <select

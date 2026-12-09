@@ -299,6 +299,7 @@ img {
   align-items: center;
   justify-content: space-between;
   height: 74px;
+  gap: 10px;
 }
 
 .logo {
@@ -308,6 +309,8 @@ img {
   font-size: 1.5rem;
   font-weight: 900;
   color: var(--text-dark);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .logo-badge {
@@ -360,19 +363,38 @@ img {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .user-profile-menu {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 14px;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
   background: var(--bg-color);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-pill);
   cursor: pointer;
   transition: var(--transition);
+  max-width: 180px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.user-profile-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100px;
+}
+
+.mobile-only-nav-item {
+  display: none;
+  width: 100%;
 }
 
 .user-profile-menu:hover {
@@ -760,9 +782,14 @@ img {
 
 .venue-detail-layout {
   display: grid;
-  grid-template-columns: 1.8fr 1.2fr;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.2fr);
   gap: 40px;
   margin-bottom: 80px;
+}
+
+.venue-detail-layout > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .facilities-grid {
@@ -789,6 +816,9 @@ img {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 @media (min-width: 1024px) {
@@ -806,6 +836,10 @@ img {
   padding: 24px;
   box-shadow: var(--shadow-md);
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  overflow: hidden;
 }
 
 .date-selector-row {
@@ -934,6 +968,15 @@ img {
   padding: 24px;
   box-shadow: var(--shadow-md);
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.table-card {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .summary-item {
@@ -1049,8 +1092,13 @@ img {
 
 .owner-layout, .admin-layout {
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: 270px minmax(0, 1fr);
   min-height: 100vh;
+}
+
+.owner-main, .admin-main {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .owner-sidebar, .admin-sidebar {
@@ -1469,29 +1517,64 @@ footer {
 
 @media (max-width: 768px) {
   body {
-    padding-bottom: 60px;
+    padding-bottom: 68px;
   }
   .mobile-bottom-nav {
     display: flex;
   }
   .mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    font-size: 1.25rem;
+  }
+  .desktop-only-action {
+    display: none !important;
+  }
+  .mobile-only-nav-item {
     display: block;
+  }
+  .navbar-container {
+    height: 64px;
+  }
+  .logo {
+    font-size: 1.25rem;
+    gap: 8px;
+  }
+  .logo-badge {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+  .user-profile-menu {
+    padding: 3px;
+    max-width: none;
+    border-radius: 50%;
+  }
+  .user-profile-info-col {
+    display: none !important;
   }
   .nav-menu {
     position: fixed;
-    top: 74px;
+    top: 64px;
     left: -100%;
     width: 100%;
-    height: calc(100vh - 74px);
+    height: calc(100vh - 64px);
     background: #FFFFFF;
     flex-direction: column;
     align-items: flex-start;
-    padding: 30px 24px;
-    gap: 20px;
+    padding: 24px 20px 90px 20px;
+    gap: 16px;
     transition: var(--transition);
     border-top: 1px solid var(--border-color);
     box-shadow: var(--shadow-lg);
     z-index: 1000;
+    overflow-y: auto;
   }
   .nav-menu.active {
     left: 0;
@@ -1520,23 +1603,52 @@ footer {
     grid-template-columns: 1fr;
   }
   .gallery-main {
-    height: 260px;
+    height: 240px;
   }
   .gallery-side {
     flex-direction: row;
   }
   .gallery-side img {
-    height: 120px;
+    height: 110px;
     flex: 1;
   }
   .facilities-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+  .slots-container,
+  .summary-card,
+  .table-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
   .slots-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .slot-pill {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    text-align: left;
+  }
+  .slot-pill > div:last-child {
+    margin-top: 0 !important;
+    white-space: nowrap;
+  }
+  .date-chip {
+    min-width: 70px;
+    padding: 8px 10px;
+  }
+  .venue-detail-hero {
+    padding: 28px 0;
+    margin-bottom: 20px;
+  }
+  .venue-detail-hero h1 {
+    font-size: 1.7rem !important;
   }
   .owner-main, .admin-main {
-    padding: 24px 16px;
+    padding: 20px 14px;
   }
   .stats-grid {
     grid-template-columns: 1fr;

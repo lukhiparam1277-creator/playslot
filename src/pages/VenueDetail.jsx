@@ -225,7 +225,7 @@ export const VenueDetail = () => {
                   <span className="badge badge-danger">⚠️ SUSPENDED</span>
                 )}
               </div>
-              <h1 style={{ fontSize: '2.4rem', fontWeight: '900', marginBottom: '8px' }}>{turf.name}</h1>
+              <h1 style={{ fontSize: 'clamp(1.6rem, 4.5vw, 2.4rem)', fontWeight: '900', marginBottom: '8px' }}>{turf.name}</h1>
               <p style={{ color: '#94A3B8', fontSize: '1rem' }}>
                 📍 {turf.address || `${turf.location}, ${turf.city}`} • Opens {turf.openingTime} - {turf.closingTime}
               </p>
@@ -376,7 +376,7 @@ export const VenueDetail = () => {
                           placeholder="e.g. PLAY50, WELCOME20"
                           value={promoCodeInput}
                           onChange={(e) => { setPromoCodeInput(e.target.value); setPromoError(''); }}
-                          style={{ textTransform: 'uppercase', height: '38px', fontSize: '0.85rem' }}
+                          style={{ textTransform: 'uppercase', height: '38px', fontSize: '0.85rem', flex: 1, minWidth: 0 }}
                         />
                         <button type="submit" className="btn btn-primary btn-sm" style={{ height: '38px', padding: '0 16px', flexShrink: 0 }}>
                           Apply

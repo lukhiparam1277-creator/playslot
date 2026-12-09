@@ -110,11 +110,50 @@ export const Navbar = () => {
                 Contact
               </NavLink>
             </li>
+            {currentUser ? (
+              <>
+                <li className="mobile-only-nav-item">
+                  <NavLink
+                    to={currentUser.role === 'admin' ? '/admin/dashboard' : (currentUser.role === 'turf_owner' ? '/owner/dashboard' : '/profile')}
+                    className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    {currentUser.role === 'admin' ? 'Admin Console' : (currentUser.role === 'turf_owner' ? 'Owner Dashboard' : 'My Profile')}
+                  </NavLink>
+                </li>
+                <li className="mobile-only-nav-item">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      handleLogout();
+                    }}
+                    className="btn btn-outline-dark btn-sm"
+                    style={{ width: '100%' }}
+                  >
+                    Logout
+                  </button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li className="mobile-only-nav-item">
+                  <NavLink to="/login" className="btn btn-outline-dark btn-sm" style={{ width: '100%' }} onClick={() => setMobileOpen(false)}>
+                    Login
+                  </NavLink>
+                </li>
+                <li className="mobile-only-nav-item">
+                  <NavLink to="/register" className="btn btn-primary btn-sm" style={{ width: '100%' }} onClick={() => setMobileOpen(false)}>
+                    Sign Up
+                  </NavLink>
+                </li>
+              </>
+            )}
           </ul>
 
           <div className="nav-actions">
             {currentUser ? (
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <Link
                   to={currentUser.role === 'admin' ? '/admin/dashboard' : (currentUser.role === 'turf_owner' ? '/owner/dashboard' : '/profile')}
                   className="user-profile-menu"
@@ -125,9 +164,9 @@ export const Navbar = () => {
                     alt={currentUser.name}
                     className="avatar-sm"
                   />
-                  <div style={{ display: 'flex', flexDirection: 'column', lineHeight: '1.2' }}>
-                    <span style={{ fontSize: '0.88rem', fontWeight: '800', color: 'var(--text-dark)' }}>
-                      {currentUser.name.split(' ')[0]}
+                  <div className="user-profile-info-col" style={{ display: 'flex', flexDirection: 'column', lineHeight: '1.2', minWidth: 0 }}>
+                    <span className="user-profile-name" style={{ fontSize: '0.88rem', fontWeight: '800', color: 'var(--text-dark)' }}>
+                      {currentUser.name?.split(' ')[0] || 'User'}
                     </span>
                     {currentUser.role === 'admin' && (
                       <span style={{ fontSize: '0.62rem', fontWeight: '800', color: '#DC2626', letterSpacing: '0.5px' }}>
@@ -141,14 +180,14 @@ export const Navbar = () => {
                     )}
                   </div>
                 </Link>
-                <button onClick={handleLogout} className="btn btn-outline-dark btn-sm" title="Log Out">
+                <button onClick={handleLogout} className="btn btn-outline-dark btn-sm desktop-only-action" title="Log Out">
                   Logout
                 </button>
               </div>
             ) : (
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <Link to="/login" className="btn btn-outline-dark btn-sm">Login</Link>
-                <Link to="/register" className="btn btn-primary btn-sm">Sign Up</Link>
+                <Link to="/register" className="btn btn-primary btn-sm desktop-only-action">Sign Up</Link>
               </div>
             )}
 

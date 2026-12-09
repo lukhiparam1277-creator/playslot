@@ -27,7 +27,7 @@ export const SlotPicker = ({ turf, onSelectSlot, selectedDate, selectedSlot, set
 
   return (
     <div className="slots-container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
         <div>
           <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: 0, color: 'var(--text-dark)' }}>
             Select Match Slot
@@ -63,7 +63,7 @@ export const SlotPicker = ({ turf, onSelectSlot, selectedDate, selectedSlot, set
       </div>
 
       {/* Date selector row with smooth navigation arrows and scrollable container */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px', minWidth: 0, maxWidth: '100%' }}>
         <button
           type="button"
           onClick={() => scrollDates(-1)}
@@ -88,7 +88,7 @@ export const SlotPicker = ({ turf, onSelectSlot, selectedDate, selectedSlot, set
           ‹
         </button>
 
-        <div className="date-selector-row" ref={dateScrollRef} style={{ flex: 1, margin: 0 }}>
+        <div className="date-selector-row" ref={dateScrollRef} style={{ flex: 1, minWidth: 0, margin: 0 }}>
           {days.map((item) => (
             <div
               key={item.dateStr}
@@ -133,7 +133,7 @@ export const SlotPicker = ({ turf, onSelectSlot, selectedDate, selectedSlot, set
         </button>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', fontSize: '0.84rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px', fontSize: '0.84rem' }}>
         <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>
           Available Slots ({currentSlots.filter(s => s.status === 'Available' && !isPastSlot(activeDateStr, s.time)).length} open):
         </span>
