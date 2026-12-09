@@ -2,7 +2,8 @@ import {
   COLLECTIONS,
   getCollectionDocs,
   getDocById,
-  createFirestoreDoc,
+  createAtomicBookingWithLock,
+  setSlotLockState,
   updateFirestoreDoc,
   deleteFirestoreDoc
 } from '../firebase/firestore';
@@ -27,21 +28,53 @@ export const bookingService = {
       id: bookingId,
       bookingId,
       status: bookingData.status || 'Confirmed',
-      createdAt: new Date().toISOString()
+      createdAt: bookingData.createdAt || new Date().toISOString()
     };
-    return await createFirestoreDoc(COLLECTIONS.BOOKINGS, payload, bookingId);
+    return await createAtomicBookingWithLock(payload);
   },
 
   async updateBooking(id, bookingData) {
     return await updateFirestoreDoc(COLLECTIONS.BOOKINGS, id, bookingData);
   },
 
-  async cancelBooking(id) {
-    return await updateFirestoreDoc(COLLECTIONS.BOOKINGS, id, { status: 'Cancelled' });
+  async cancelBooking(id, bookingRecord = null) {
+    const res = await updateFirestoreDoc(COLLECTIONS.BOOKINGS, id, { status: 'Cancelled' });
+    if (bookingRecord?.turfId && bookingRecord?.date && (bookingRecord?.timeSlot || bookingRecord?.slot)) {
+      await setSlotLockState(
+        bookingRecord.turfId,
+        bookingRecord.date,
+        bookingRecord.timeSlot || bookingRecord.slot,
+        'Available',
+        { bookingId: null, bookedByUserId: null, bookedByName: null }
+      );
+    }
+    return res;
   },
 
-  async deleteBooking(id) {
-    return await deleteFirestoreDoc(COLLECTIONS.BOOKINGS, id);
+  async releaseSlotLock(turfId, dateStr, slotTime) {
+    return await setSlotLockState(turfId, dateStr, slotTime, 'Available', {
+      bookingId: null,
+      bookedByUserId: null,
+      bookedByName: null
+    });
+  },
+
+  async setSlotLock(turfId, dateStr, slotTime, status, extra = {}) {
+    return await setSlotLockState(turfId, dateStr, slotTime, status, extra);
+  },
+
+  async deleteBooking(id, bookingRecord = null) {
+    const res = await deleteFirestoreDoc(COLLECTIONS.BOOKINGS, id);
+    if (bookingRecord?.turfId && bookingRecord?.date && (bookingRecord?.timeSlot || bookingRecord?.slot)) {
+      await setSlotLockState(
+        bookingRecord.turfId,
+        bookingRecord.date,
+        bookingRecord.timeSlot || bookingRecord.slot,
+        'Available',
+        { bookingId: null, bookedByUserId: null, bookedByName: null }
+      );
+    }
+    return res;
   }
 };
 

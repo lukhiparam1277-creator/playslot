@@ -21,6 +21,8 @@ export const VenueDetail = () => {
   const [playersCount, setPlayersCount] = useState(6);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const completedBookingRef = React.useRef(false);
   const [paymentMethod, setPaymentMethod] = useState('UPI Sandbox (Test Mode)');
 
   // Dynamic Promo Code state
@@ -33,14 +35,14 @@ export const VenueDetail = () => {
 
   // Concurrency Watcher: If another player confirms this slot while we are on the page or reviewing the modal
   React.useEffect(() => {
-    if (!selectedSlot || !turf) return;
+    if (!selectedSlot || !turf || isSubmitting || completedBookingRef.current) return;
     const isBookedNow = isSlotBooked ? isSlotBooked(turf.id, selectedDate, selectedSlot) : false;
     if (isBookedNow) {
       setSelectedSlot(null);
       setIsConfirmModalOpen(false);
       showToast(`⚡ High Demand: Slot "${selectedSlot}" was just booked by another player. Please select another slot.`, 'error');
     }
-  }, [bookings, selectedDate, selectedSlot, turf?.id, isSlotBooked]);
+  }, [bookings, selectedDate, selectedSlot, turf?.id, isSlotBooked, isSubmitting]);
 
   if (!turf) {
     return (
@@ -140,6 +142,7 @@ export const VenueDetail = () => {
   };
 
   const handleConfirmReservation = async () => {
+    if (isSubmitting) return;
     if (isSuspended) {
       showToast('Cannot reserve: This venue is temporarily suspended.', 'error');
       setIsConfirmModalOpen(false);
@@ -160,6 +163,7 @@ export const VenueDetail = () => {
       return;
     }
 
+    setIsSubmitting(true);
     const bookingPayload = {
       turfId: turf.id,
       turfName: turf.name,
@@ -186,11 +190,13 @@ export const VenueDetail = () => {
     };
 
     try {
+      completedBookingRef.current = true;
       const newBooking = await createBooking(bookingPayload);
       setIsConfirmModalOpen(false);
       showToast(`Slot confirmed for ${turf.name}! 🎟️`, 'success');
       navigate('/booking-success', { state: { booking: newBooking } });
     } catch (err) {
+      completedBookingRef.current = false;
       setIsConfirmModalOpen(false);
       setSelectedSlot(null);
       const msg = err?.message || '';
@@ -199,6 +205,8 @@ export const VenueDetail = () => {
       } else {
         showToast(err.message || 'Booking failed. Please choose another slot.', 'error');
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -505,11 +513,11 @@ export const VenueDetail = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '10px' }}>
-            <button onClick={() => setIsConfirmModalOpen(false)} className="btn btn-outline-dark" style={{ flex: 1 }}>
+            <button onClick={() => setIsConfirmModalOpen(false)} disabled={isSubmitting} className="btn btn-outline-dark" style={{ flex: 1 }}>
               Cancel
             </button>
-            <button onClick={handleConfirmReservation} className="btn btn-emerald" style={{ flex: 2 }}>
-              Pay & Confirm Pass ⚡
+            <button onClick={handleConfirmReservation} disabled={isSubmitting} className="btn btn-emerald" style={{ flex: 2, opacity: isSubmitting ? 0.7 : 1 }}>
+              {isSubmitting ? 'Locking Slot...' : 'Pay & Confirm Pass ⚡'}
             </button>
           </div>
         </div>

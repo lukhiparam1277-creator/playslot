@@ -72,10 +72,14 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Slots Collection - turf owners can only manage slots belonging to their own turfs
+    // Slots Collection - deterministic lock docs prevent cross-device double booking
     match /slots/{slotId} {
       allow read: if true;
-      allow write: if isTurfOwner() || isAdmin();
+      allow create: if isTurfOwner() || isAdmin() || (isAuthenticated() && request.resource.data.status == 'Booked');
+      allow update: if isTurfOwner() || isAdmin() ||
+        (isAuthenticated() && resource.data.status != 'Booked' && request.resource.data.status == 'Booked') ||
+        (isAuthenticated() && resource.data.bookedByUserId == request.auth.uid && request.resource.data.status == 'Available');
+      allow delete: if isTurfOwner() || isAdmin();
     }
 
     // Reviews Collection

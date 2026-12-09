@@ -6,6 +6,7 @@ import venueService from '../services/venueService';
 import bookingService from '../services/bookingService';
 import userService from '../services/userService';
 import ownerService from '../services/ownerService';
+import { COLLECTIONS, buildSlotLockId, subscribeToCollection } from '../firebase/firestore';
 import { getLocalDateString, normalizeDateString, isPastSlot } from '../utils/dateUtils';
 
 const DataContext = createContext(null);
@@ -46,6 +47,7 @@ export const DataProvider = ({ children }) => {
   const [users, setUsers] = useState(() => getStorage(STORAGE_KEYS.USERS, defaultUsers));
   const [applications, setApplications] = useState(() => getStorage(STORAGE_KEYS.APPLICATIONS, defaultApplications));
   const [slotsMap, setSlotsMap] = useState(() => getStorage(STORAGE_KEYS.SLOTS, {}));
+  const [firestoreSlots, setFirestoreSlots] = useState({});
   const [payouts, setPayouts] = useState(() => getStorage(STORAGE_KEYS.PAYOUTS, defaultPayouts));
   const [disputes, setDisputes] = useState(() => getStorage(STORAGE_KEYS.DISPUTES, defaultDisputes));
   const [coupons, setCoupons] = useState(() => getStorage(STORAGE_KEYS.COUPONS, defaultCoupons));
@@ -53,12 +55,14 @@ export const DataProvider = ({ children }) => {
   const [auditLogs, setAuditLogs] = useState(() => getStorage(STORAGE_KEYS.AUDIT_LOGS, defaultAuditLogs));
   const [adminSettings, setAdminSettings] = useState(() => getStorage(STORAGE_KEYS.ADMIN_SETTINGS, defaultAdminSettings));
 
-  // Initial live sync from Firestore if real project is configured
+  // Initial live sync + Real-Time Cross-Device Firestore Listeners (onSnapshot)
   useEffect(() => {
     if (!isFirebaseConfigured()) {
       console.info('[PlaySlot] Running in LocalStorage mode. Provide .env Firebase credentials to sync live with Cloud Firestore.');
       return;
     }
+
+    let isMounted = true;
 
     const loadLiveFirestoreData = async () => {
       try {
@@ -71,6 +75,7 @@ export const DataProvider = ({ children }) => {
           ownerService.getAllApplications()
         ]);
 
+        if (!isMounted) return;
         if (Array.isArray(liveVenues) && liveVenues.length > 0) setTurfs(liveVenues);
         if (Array.isArray(liveBookings) && liveBookings.length > 0) setBookings(liveBookings);
         if (Array.isArray(liveSports) && liveSports.length > 0) setSports(liveSports);
@@ -84,6 +89,39 @@ export const DataProvider = ({ children }) => {
     };
 
     loadLiveFirestoreData();
+
+    // Real-time cross-device bookings sync so other devices see reservations within milliseconds
+    const unsubBookings = subscribeToCollection(COLLECTIONS.BOOKINGS, (liveDocs) => {
+      if (!isMounted) return;
+      if (Array.isArray(liveDocs) && liveDocs.length > 0) {
+        setBookings(liveDocs);
+      }
+    });
+
+    // Real-time deterministic slot locks sync (Booked / Blocked / Maintenance / Available)
+    const unsubSlots = subscribeToCollection(COLLECTIONS.SLOTS, (slotDocs) => {
+      if (!isMounted) return;
+      const lockMap = {};
+      (slotDocs || []).forEach((d) => {
+        if (d?.id) lockMap[d.id] = d;
+      });
+      setFirestoreSlots(lockMap);
+    });
+
+    // Real-time venues sync (emergency suspensions, new venues, rate updates)
+    const unsubVenues = subscribeToCollection(COLLECTIONS.VENUES, (liveVenues) => {
+      if (!isMounted) return;
+      if (Array.isArray(liveVenues) && liveVenues.length > 0) {
+        setTurfs(liveVenues);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubBookings && unsubBookings();
+      unsubSlots && unsubSlots();
+      unsubVenues && unsubVenues();
+    };
   }, []);
 
   // Sync state changes to localStorage
@@ -327,10 +365,15 @@ export const DataProvider = ({ children }) => {
 
   const getTurfById = (id) => turfs.find(t => t.id === id) || null;
 
-  // Helper to check if a slot is currently booked by an active customer reservation
+  // Helper to check if a slot is currently booked by an active customer reservation (bookings OR Firestore slot lock)
   const isSlotBooked = (turfId, dateStr, slotTime) => {
     if (!turfId || !dateStr || !slotTime) return false;
     const normTarget = normalizeDateString(dateStr);
+    const lockId = buildSlotLockId(turfId, normTarget, slotTime);
+    const lockDoc = firestoreSlots[lockId];
+    if (lockDoc && (lockDoc.status || '').toLowerCase() === 'booked') {
+      return true;
+    }
     return bookings.some(b =>
       b.turfId === turfId &&
       normalizeDateString(b.date) === normTarget &&
@@ -341,8 +384,9 @@ export const DataProvider = ({ children }) => {
 
   // --- Slots CRUD ---
   const getSlotsForTurfAndDate = (turfId, dateStr) => {
-    const key = `${turfId}_${dateStr}`;
-    let slots = slotsMap[key];
+    const normTarget = normalizeDateString(dateStr);
+    const key = `${turfId}_${normTarget}`;
+    let slots = slotsMap[key] || slotsMap[`${turfId}_${dateStr}`];
 
     if (!slots || !slots.length) {
       const turf = getTurfById(turfId);
@@ -365,15 +409,17 @@ export const DataProvider = ({ children }) => {
       }));
     }
 
-    // Dynamic synchronization with active bookings:
+    // Dynamic synchronization with active bookings + cross-device Firestore slot locks:
     const activeBookings = bookings.filter(b =>
       b.turfId === turfId &&
-      b.date === dateStr &&
+      normalizeDateString(b.date) === normTarget &&
       b.status && b.status.toLowerCase() !== 'cancelled'
     );
 
     return slots.map(slot => {
       const activeBooking = activeBookings.find(b => (b.timeSlot === slot.time || b.slot === slot.time));
+      const lockDoc = firestoreSlots[buildSlotLockId(turfId, normTarget, slot.time)];
+
       if (activeBooking) {
         return {
           ...slot,
@@ -382,6 +428,18 @@ export const DataProvider = ({ children }) => {
           bookingId: activeBooking.bookingId || activeBooking.id,
           isLocked: true
         };
+      }
+      if (lockDoc && (lockDoc.status || '').toLowerCase() === 'booked') {
+        return {
+          ...slot,
+          status: 'Booked',
+          bookedBy: lockDoc.bookedByName || 'Customer',
+          bookingId: lockDoc.bookingId || '',
+          isLocked: true
+        };
+      }
+      if (lockDoc && ((lockDoc.status || '').toLowerCase() === 'blocked' || (lockDoc.status || '').toLowerCase() === 'maintenance')) {
+        return { ...slot, status: lockDoc.status, isLocked: true };
       }
       if (slot.status === 'Booked') {
         return { ...slot, status: 'Available', isLocked: false };
@@ -436,6 +494,7 @@ export const DataProvider = ({ children }) => {
     const currentSlots = slotsMap[key] || getSlotsForTurfAndDate(turfId, dateStr);
     const updated = currentSlots.map(s => (s.time === slotTime || s.id === slotTime ? { ...s, status: newStatus } : s));
     setSlotsMap(prev => ({ ...prev, [key]: updated }));
+    bookingService.setSlotLock(turfId, dateStr, slotTime, newStatus).catch(() => {});
     return { success: true };
   };
 
@@ -521,6 +580,12 @@ export const DataProvider = ({ children }) => {
       createdAt: new Date().toISOString()
     };
 
+    // 3. Server-Side Atomic Transaction Lock on Cloud Firestore FIRST (cross-device race protection)
+    // If another device confirmed or blocked this slot milliseconds earlier, this throws RACE_LOST and aborts!
+    if (isFirebaseConfigured()) {
+      await bookingService.createBooking(newBooking);
+    }
+
     if (newBooking.couponCode) {
       setCoupons(prev => prev.map(c =>
         c.code.toUpperCase() === newBooking.couponCode.toUpperCase()
@@ -529,7 +594,7 @@ export const DataProvider = ({ children }) => {
       ));
     }
 
-    // Atomically persist to storage immediately to win the race against any concurrent attempt
+    // Atomically persist to local storage after server commit
     const updatedBookings = [newBooking, ...freshStoredBookings];
     try {
       localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updatedBookings));
@@ -547,14 +612,14 @@ export const DataProvider = ({ children }) => {
     setBookings(updatedBookings);
     setSlotsMap(updatedSlotsMap);
 
-    // Broadcast to notify all other tabs/windows in real time (< 1ms)
+    // Broadcast to notify all other tabs/windows in the same browser (< 1ms)
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         const bc = new BroadcastChannel('playslot_realtime_events');
         bc.postMessage({
           type: 'BOOKING_CREATED',
           turfId,
-          date,
+          date: booking_date,
           slotTime,
           bookingId: newBookingId,
           bookedBy: newBooking.userName
@@ -563,11 +628,6 @@ export const DataProvider = ({ children }) => {
       }
     } catch (e) {}
 
-    try {
-      await bookingService.createBooking(newBooking);
-    } catch (e) {
-      console.warn('[Firestore] Async createBooking error:', e);
-    }
     return newBooking;
   };
 
@@ -603,7 +663,11 @@ export const DataProvider = ({ children }) => {
     }
 
     try {
-      if (updated) await bookingService.updateBooking(id, updated);
+      if (cancelledBooking) {
+        await bookingService.cancelBooking(id, cancelledBooking);
+      } else if (updated) {
+        await bookingService.updateBooking(id, updated);
+      }
     } catch (e) {
       console.warn('[Firestore] Async updateBooking error:', e);
     }
@@ -635,7 +699,7 @@ export const DataProvider = ({ children }) => {
     }
 
     try {
-      await bookingService.deleteBooking(id);
+      await bookingService.deleteBooking(id, target);
     } catch (e) {
       console.warn('[Firestore] Async deleteBooking error:', e);
     }

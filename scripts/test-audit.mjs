@@ -183,6 +183,18 @@ describe('Security & Quality Audit Regression Test Suite', () => {
       assert.match(venueDetail, /isPastDate\(selectedDate\)/);
       assert.match(dataContext, /date < todayStr/);
     });
+
+    it('implements server-side Firestore transaction slot locks and cross-device onSnapshot sync', () => {
+      const firestoreJs = fs.readFileSync(path.join(rootDir, 'src', 'firebase', 'firestore.js'), 'utf8');
+      assert.match(firestoreJs, /runTransaction/);
+      assert.match(firestoreJs, /createAtomicBookingWithLock/);
+      assert.match(firestoreJs, /subscribeToCollection/);
+      assert.match(firestoreJs, /buildSlotLockId/);
+      assert.match(dataContext, /subscribeToCollection\(COLLECTIONS\.BOOKINGS/);
+      assert.match(dataContext, /subscribeToCollection\(COLLECTIONS\.SLOTS/);
+      assert.match(dataContext, /await bookingService\.createBooking\(newBooking\)/);
+      assert.match(venueDetail, /isSubmitting/);
+    });
   });
   describe('6. Super Admin Upgrade & Security Governance Audit', () => {
     const firestoreRules = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf8');
