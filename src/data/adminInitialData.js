@@ -204,38 +204,7 @@ export const defaultCoupons = [
   }
 ];
 
-export const defaultAnnouncements = [
-  {
-    id: 'ann-1',
-    title: 'Monsoon Safety & Turf Drainage Standard Operating Procedure',
-    message: 'All commercial arena partners are required to inspect underground drainage lines and ensure non-slip mats are installed around player entry gates.',
-    target: 'turf_owners',
-    type: 'warning',
-    status: 'Active',
-    createdAt: '2026-10-28',
-    expiresAt: '2026-11-15'
-  },
-  {
-    id: 'ann-2',
-    title: 'PlaySlot Premier Box Cricket Championship Registrations Now Live!',
-    message: 'Exclusive weekend tournament slots are open. Players can register full squads through tournament partner arenas with verified refereeing.',
-    target: 'all',
-    type: 'info',
-    status: 'Active',
-    createdAt: '2026-10-25',
-    expiresAt: '2026-11-20'
-  },
-  {
-    id: 'ann-3',
-    title: 'Scheduled Core Database & Cloud Infrastructure Maintenance',
-    message: 'PlaySlot backend services will undergo security patches on Sunday between 02:00 AM and 03:00 AM IST. Slot booking will remain uninterrupted.',
-    target: 'all',
-    type: 'maintenance',
-    status: 'Scheduled',
-    createdAt: '2026-10-29',
-    expiresAt: '2026-11-01'
-  }
-];
+export const defaultAnnouncements = [];
 
 export const defaultAuditLogs = [
   {

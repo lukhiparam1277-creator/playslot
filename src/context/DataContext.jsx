@@ -67,7 +67,11 @@ export const DataProvider = ({ children }) => {
   const [payouts, setPayouts] = useState(() => getStorage(STORAGE_KEYS.PAYOUTS, defaultPayouts));
   const [disputes, setDisputes] = useState(() => getStorage(STORAGE_KEYS.DISPUTES, defaultDisputes));
   const [coupons, setCoupons] = useState(() => getStorage(STORAGE_KEYS.COUPONS, defaultCoupons));
-  const [announcements, setAnnouncements] = useState(() => getStorage(STORAGE_KEYS.ANNOUNCEMENTS, defaultAnnouncements));
+  const [announcements, setAnnouncements] = useState(() => {
+    const legacySeedIds = new Set(['ann-1', 'ann-2', 'ann-3']);
+    const saved = getStorage(STORAGE_KEYS.ANNOUNCEMENTS, defaultAnnouncements);
+    return Array.isArray(saved) ? saved.filter(a => !legacySeedIds.has(a?.id)) : [];
+  });
   const [auditLogs, setAuditLogs] = useState(() => getStorage(STORAGE_KEYS.AUDIT_LOGS, defaultAuditLogs));
   const [adminSettings, setAdminSettings] = useState(() => getStorage(STORAGE_KEYS.ADMIN_SETTINGS, defaultAdminSettings));
 

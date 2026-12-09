@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 
 export const AnnouncementBanner = () => {
+  const { pathname } = useLocation();
   const { announcements, adminSettings } = useData();
   const { currentUser } = useAuth();
   const [dismissedIds, setDismissedIds] = useState([]);
+
+  const isDashboardRoute = pathname.startsWith('/owner/dashboard') || pathname.startsWith('/admin');
+  if (isDashboardRoute) {
+    return null;
+  }
 
   // 1. Emergency Platform Notice (from Admin Settings)
   const emergencyNotice = adminSettings?.emergencyNotice?.trim();
